@@ -282,6 +282,10 @@ window.BelajarWorkbench = (function () {
       bottom: b.bottom + 4
     }];
     parts.forEach((p) => {
+      // Breadboard adalah alas papan rakit datar sehingga kabel boleh melintas di atasnya.
+      if (p.kind === 'breadboard') {
+        return;
+      }
       const pb = window.WokwiParts.getPartBounds(p);
       obs.push({
         owner: p.id,
@@ -564,7 +568,14 @@ window.BelajarWorkbench = (function () {
       previewWire = `<line x1="${start.x}" y1="${start.y}" x2="${pointerPos.x}" y2="${pointerPos.y}" stroke="#E86032" stroke-width="2.5" stroke-dasharray="6 4" pointer-events="none"/>`;
     }
 
-    const partsSvg = parts.map((p) => window.WokwiParts.renderPartSvg(p, state)).join('');
+    const breadboardsSvg = parts
+      .filter((p) => p.kind === 'breadboard')
+      .map((p) => window.WokwiParts.renderPartSvg(p, state))
+      .join('');
+    const partsSvg = parts
+      .filter((p) => p.kind !== 'breadboard')
+      .map((p) => window.WokwiParts.renderPartSvg(p, state))
+      .join('');
 
     const savedScrollY = window.scrollY;
     host.innerHTML = `
@@ -576,6 +587,7 @@ window.BelajarWorkbench = (function () {
         </defs>
         <rect id="canvas-bg-rect" x="${cam.x - 1200}" y="${cam.y - 1200}" width="${cam.w + 2400}" height="${cam.h + 2400}" fill="var(--canvas-bg)"/>
         <rect x="${cam.x - 1200}" y="${cam.y - 1200}" width="${cam.w + 2400}" height="${cam.h + 2400}" fill="url(#canvas-dots)" pointer-events="none"/>
+        <g id="breadboards-layer">${breadboardsSvg}</g>
         ${window.WokwiParts.renderBoardSvg(activeBoard, activePins, wiringFrom, boardPos, selectedPartId === BOARD_ID)}
         <g id="wires-layer">${wireNodes}${previewWire}</g>
         <g id="parts-layer">${partsSvg}</g>
@@ -1425,8 +1437,7 @@ window.BelajarWorkbench = (function () {
       const query = (kitSearch ? kitSearch.value : '').trim().toLowerCase();
       const filtered = window.WokwiParts.KIT_CATALOG.filter((item) => {
         const matchGroup = activeKitGroup === 'Semua'
-          || item.group === activeKitGroup
-          || (activeKitGroup === 'Input' && item.group === 'Dasar');
+          || item.group === activeKitGroup;
         const matchText = !query || window.learningIotSearch(item.label, query) || item.kind.toLowerCase().includes(query);
         return matchGroup && matchText;
       });

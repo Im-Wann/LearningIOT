@@ -131,41 +131,90 @@ fn neighbors_of(pin_id: str, wires: list[SimWire]) -> list[str] {
     return out
 }
 
-fn reaches_ground(start_pin: str, wires: list[SimWire], parts: list[SimPart]) -> bool {
-    let direct = neighbors_of(start_pin, wires)
-    for n in direct {
-        if is_ground_pin(n) {
+fn passive_peer_pin(pin_id: str, parts: list[SimPart]) -> str {
+    let segs = str.split(pin_id, ":")
+    if len(segs) != 2 {
+        return ""
+    }
+    let pid = segs[0]
+    let pside = segs[1]
+    for p in parts {
+        if p.id != pid {
+            continue
+        }
+        if p.kind == "resistor" {
+            if pside == "1" {
+                return pid + ":2"
+            }
+            if pside == "2" {
+                return pid + ":1"
+            }
+        } else if p.kind == "breadboard" {
+            if pside == "V1" { return pid + ":V2" }
+            if pside == "V2" { return pid + ":V1" }
+            if pside == "G1" { return pid + ":G2" }
+            if pside == "G2" { return pid + ":G1" }
+            if pside == "A1" { return pid + ":A2" }
+            if pside == "A2" { return pid + ":A1" }
+            if pside == "B1" { return pid + ":B2" }
+            if pside == "B2" { return pid + ":B1" }
+            if pside == "C1" { return pid + ":C2" }
+            if pside == "C2" { return pid + ":C1" }
+        }
+    }
+    return ""
+}
+
+fn pin_in_list(target: str, items: list[str]) -> bool {
+    for x in items {
+        if x == target {
             return true
         }
-        let segs = str.split(n, ":")
-        if len(segs) == 2 {
-            let pid = segs[0]
-            var is_res = false
-            for p in parts {
-                if p.id == pid && p.kind == "resistor" {
-                    is_res = true
-                }
-            }
-            if is_res {
-                var other_side = pid + ":2"
-                if segs[1] == "2" {
-                    other_side = pid + ":1"
-                }
-                let next_hop = neighbors_of(other_side, wires)
-                for nh in next_hop {
-                    if is_ground_pin(nh) {
-                        return true
+    }
+    return false
+}
+
+fn expand_net(start_pin: str, wires: list[SimWire], parts: list[SimPart]) -> list[str] {
+    var visited: list[str] = [start_pin]
+    var queue: list[str] = [start_pin]
+    var head = 0
+    while head < len(queue) && len(visited) < 32 {
+        let cur = queue[head]
+        head = head + 1
+        let nbrs = neighbors_of(cur, wires)
+        for n in nbrs {
+            if !pin_in_list(n, visited) {
+                visited.push(n)
+                let peer = passive_peer_pin(n, parts)
+                if peer != "" {
+                    queue.push(n)
+                    if !pin_in_list(peer, visited) {
+                        visited.push(peer)
+                        queue.push(peer)
                     }
                 }
             }
+        }
+    }
+    return visited
+}
+
+fn reaches_ground(start_pin: str, wires: list[SimWire], parts: list[SimPart]) -> bool {
+    let net = expand_net(start_pin, wires, parts)
+    for n in net {
+        if n != start_pin && is_ground_pin(n) {
+            return true
         }
     }
     return false
 }
 
 fn driving_gpio_for(start_pin: str, wires: list[SimWire], parts: list[SimPart]) -> str {
-    let direct = neighbors_of(start_pin, wires)
-    for n in direct {
+    let net = expand_net(start_pin, wires, parts)
+    for n in net {
+        if n == start_pin {
+            continue
+        }
         if is_power_pin(n) {
             return "VCC"
         }
@@ -173,38 +222,12 @@ fn driving_gpio_for(start_pin: str, wires: list[SimWire], parts: list[SimPart]) 
         if g != "" {
             return g
         }
-        let segs = str.split(n, ":")
-        if len(segs) == 2 {
-            let pid = segs[0]
-            var is_res = false
-            for p in parts {
-                if p.id == pid && p.kind == "resistor" {
-                    is_res = true
-                }
-            }
-            if is_res {
-                var other_side = pid + ":2"
-                if segs[1] == "2" {
-                    other_side = pid + ":1"
-                }
-                let next_hop = neighbors_of(other_side, wires)
-                for nh in next_hop {
-                    if is_power_pin(nh) {
-                        return "VCC"
-                    }
-                    let g2 = board_gpio_from_pin(nh)
-                    if g2 != "" {
-                        return g2
-                    }
-                }
-            }
-        }
     }
     return ""
 }
 
 fn has_resistor_in_path(anode_pin: str, cathode_pin: str, wires: list[SimWire], parts: list[SimPart]) -> bool {
-    let n1 = neighbors_of(anode_pin, wires)
+    let n1 = expand_net(anode_pin, wires, parts)
     for n in n1 {
         let segs = str.split(n, ":")
         if len(segs) == 2 {
@@ -215,7 +238,7 @@ fn has_resistor_in_path(anode_pin: str, cathode_pin: str, wires: list[SimWire], 
             }
         }
     }
-    let n2 = neighbors_of(cathode_pin, wires)
+    let n2 = expand_net(cathode_pin, wires, parts)
     for n in n2 {
         let segs = str.split(n, ":")
         if len(segs) == 2 {

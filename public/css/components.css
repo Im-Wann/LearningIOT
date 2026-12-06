@@ -349,10 +349,24 @@
   min-height: 30px;
 }
 
+.lab-seg-group .mini-seg-btn:hover:not([aria-pressed="true"]) {
+  background: var(--surface-alt);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
 .lab-seg-group .mini-seg-btn[aria-pressed="true"] {
   background: var(--tab-active-bg);
   color: var(--tab-active-ink);
   border-color: var(--tab-active-border);
+}
+
+.esp-hotspot-hit {
+  cursor: pointer;
+}
+
+.esp-hotspot-hit:hover {
+  fill: rgba(232, 96, 50, 0.12);
 }
 
 .lab-canvas-stage {
@@ -1366,16 +1380,16 @@ input[type="range"].mora-range::-moz-range-thumb {
 
 .kit-filter-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
 }
 
 .kit-cat-btn {
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 600;
   min-height: 32px;
-  padding: 3px 4px;
+  padding: 3px 2px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg);

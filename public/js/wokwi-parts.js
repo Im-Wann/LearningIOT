@@ -104,6 +104,8 @@ window.WokwiParts = (function () {
   ];
 
   const KIT_CATALOG = [
+    { kind: 'breadboard', color: 'standard', label: 'Breadboard', swatch: '#EAE5DC', group: 'Dasar' },
+    { kind: 'resistor', color: 'standard', label: 'Resistor 220', swatch: '#C8A981', group: 'Dasar' },
     { kind: 'led', color: 'red', label: 'LED Merah', swatch: '#DC2626', group: 'Output' },
     { kind: 'led', color: 'amber', label: 'LED Kuning', swatch: '#D97706', group: 'Output' },
     { kind: 'led', color: 'green', label: 'LED Hijau', swatch: '#16A34A', group: 'Output' },
@@ -112,15 +114,13 @@ window.WokwiParts = (function () {
     { kind: 'servo', color: 'standard', label: 'Servo SG90', swatch: '#2563EB', group: 'Output' },
     { kind: 'oled', color: 'standard', label: 'OLED 0.96"', swatch: '#0F172A', group: 'Output' },
     { kind: 'relay', color: 'standard', label: 'Relay 1-Ch', swatch: '#1D4ED8', group: 'Output' },
-    { kind: 'resistor', color: 'standard', label: 'Resistor 220', swatch: '#C8A981', group: 'Dasar' },
     { kind: 'button', color: 'standard', label: 'Tombol', swatch: '#524C45', group: 'Input' },
     { kind: 'switch', color: 'standard', label: 'Sakelar', swatch: '#3F3C38', group: 'Input' },
     { kind: 'pot', color: 'standard', label: 'Potensio', swatch: '#2F4554', group: 'Input' },
     { kind: 'hc-sr04', color: 'standard', label: 'HC-SR04', swatch: '#2A4659', group: 'Sensor' },
     { kind: 'dht22', color: 'standard', label: 'DHT22', swatch: '#BDB6AC', group: 'Sensor' },
     { kind: 'pir', color: 'standard', label: 'Sensor PIR', swatch: '#E2DDD5', group: 'Sensor' },
-    { kind: 'ldr', color: 'standard', label: 'Sensor LDR', swatch: '#B45309', group: 'Sensor' },
-    { kind: 'breadboard', color: 'standard', label: 'Breadboard', swatch: '#EAE5DC', group: 'Dasar' }
+    { kind: 'ldr', color: 'standard', label: 'Sensor LDR', swatch: '#B45309', group: 'Sensor' }
   ];
 
   const BOARD_DEFAULT_POS = { x: 42, y: 56, rotate: 0 };
@@ -140,7 +140,7 @@ window.WokwiParts = (function () {
     pir: { w: 80, h: 84 },
     ldr: { w: 60, h: 68 },
     pot: { w: 72, h: 78 },
-    breadboard: { w: 148, h: 84 }
+    breadboard: { w: 236, h: 128 }
   };
 
   function getPartDims(kind) {
@@ -368,8 +368,16 @@ window.WokwiParts = (function () {
     }
     if (part.kind === 'breadboard') {
       return [
-        { id: `${part.id}:+`, short: '+', side: 'left', x: 8, y: 18 },
-        { id: `${part.id}:-`, short: '-', side: 'left', x: 8, y: 66 }
+        { id: `${part.id}:V1`, short: 'V+', side: 'left', x: 20, y: 18 },
+        { id: `${part.id}:V2`, short: 'V+', side: 'right', x: 216, y: 18 },
+        { id: `${part.id}:G1`, short: 'GND', side: 'left', x: 20, y: 110 },
+        { id: `${part.id}:G2`, short: 'GND', side: 'right', x: 216, y: 110 },
+        { id: `${part.id}:A1`, short: 'A1', side: 'top', x: 68, y: 44 },
+        { id: `${part.id}:A2`, short: 'A2', side: 'bottom', x: 68, y: 84 },
+        { id: `${part.id}:B1`, short: 'B1', side: 'top', x: 118, y: 44 },
+        { id: `${part.id}:B2`, short: 'B2', side: 'bottom', x: 118, y: 84 },
+        { id: `${part.id}:C1`, short: 'C1', side: 'top', x: 168, y: 44 },
+        { id: `${part.id}:C2`, short: 'C2', side: 'bottom', x: 168, y: 84 }
       ];
     }
     return [];
@@ -772,22 +780,43 @@ window.WokwiParts = (function () {
         <path d="M 18 20 H 42 M 18 26 H 42 M 18 32 H 42" stroke="#991B1B" stroke-width="2.2" stroke-linecap="round"/>
       `;
     } else if (part.kind === 'breadboard') {
+      let holes = '';
+      for (let col = 0; col < 15; col += 1) {
+        const hx = 34 + col * 12;
+        holes += `<rect x="${hx}" y="16" width="3.5" height="3.5" rx="0.6"/>`;
+        holes += `<rect x="${hx}" y="108" width="3.5" height="3.5" rx="0.6"/>`;
+        holes += `<rect x="${hx}" y="35" width="3.5" height="3.5" rx="0.6"/>`;
+        holes += `<rect x="${hx}" y="44" width="3.5" height="3.5" rx="0.6"/>`;
+        holes += `<rect x="${hx}" y="53" width="3.5" height="3.5" rx="0.6"/>`;
+        holes += `<rect x="${hx}" y="71" width="3.5" height="3.5" rx="0.6"/>`;
+        holes += `<rect x="${hx}" y="80" width="3.5" height="3.5" rx="0.6"/>`;
+        holes += `<rect x="${hx}" y="89" width="3.5" height="3.5" rx="0.6"/>`;
+      }
       body = `
-        <rect x="4" y="4" width="140" height="76" rx="5" fill="#F4F1EC" stroke="#B6AEA2" stroke-width="1.5"/>
-        <line x1="16" y1="14" x2="134" y2="14" stroke="#B83B12" stroke-width="1.6"/>
-        <line x1="16" y1="70" x2="134" y2="70" stroke="#3F4B59" stroke-width="1.6"/>
-        <rect x="6" y="38" width="136" height="8" fill="#DFD9CF"/>
-        <g fill="#423E39" opacity="0.65">
-          <rect x="20" y="22" width="110" height="4" rx="1"/><rect x="20" y="30" width="110" height="4" rx="1"/>
-          <rect x="20" y="50" width="110" height="4" rx="1"/><rect x="20" y="58" width="110" height="4" rx="1"/>
-        </g>
+        <rect x="3" y="3" width="230" height="122" rx="7" fill="#F2EFE9" stroke="#ABA49A" stroke-width="1.6"/>
+        <rect x="8" y="8" width="220" height="112" rx="4" fill="#FAF8F4" stroke="#DED8CE" stroke-width="1"/>
+        <!-- Jalur daya atas (+ merah) dan bawah (- biru) -->
+        <line x1="16" y1="12" x2="220" y2="12" stroke="#DC2626" stroke-width="1.6"/>
+        <line x1="16" y1="116" x2="220" y2="116" stroke="#2563EB" stroke-width="1.6"/>
+        <text x="11" y="21" fill="#B91C1C" font-family="Consolas, monospace" font-size="9" font-weight="700">+</text>
+        <text x="11" y="113" fill="#1D4ED8" font-family="Consolas, monospace" font-size="10" font-weight="700">-</text>
+        <!-- Parit tengah IC -->
+        <rect x="8" y="60" width="220" height="8" fill="#E3DDD3"/>
+        <line x1="8" y1="60" x2="228" y2="60" stroke="#CCC5B9" stroke-width="0.9"/>
+        <line x1="8" y1="68" x2="228" y2="68" stroke="#CCC5B9" stroke-width="0.9"/>
+        <!-- Matriks lubang tie-point breadboard -->
+        <g fill="#3E3A35" opacity="0.78">${holes}</g>
+        <!-- Penanda 3 jalur vertikal aktif A / B / C -->
+        <line x1="68" y1="44" x2="68" y2="84" stroke="#B8542C" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.45"/>
+        <line x1="118" y1="44" x2="118" y2="84" stroke="#B8542C" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.45"/>
+        <line x1="168" y1="44" x2="168" y2="84" stroke="#B8542C" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.45"/>
       `;
     }
 
     // Label tetap tegak terbaca di atas batas kotak hasil rotasi.
     const labelY = rot % 180 === 0 ? -6 : Math.round(cy - boxW / 2 - 8);
     const labelSvg = labelText
-      ? `<text x="${cx}" y="${labelY}" text-anchor="middle" fill="var(--canvas-ink)" font-family="Segoe UI, sans-serif" font-size="10" font-weight="600" pointer-events="none">${svgText(labelText)}</text>`
+      ? `<text x="${cx}" y="${labelY}" text-anchor="middle" fill="#F3EFEA" stroke="#181715" stroke-width="3" stroke-linejoin="round" paint-order="stroke" font-family="Segoe UI, sans-serif" font-size="10" font-weight="600" pointer-events="none">${svgText(labelText)}</text>`
       : '';
 
     return `

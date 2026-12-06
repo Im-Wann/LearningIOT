@@ -338,21 +338,53 @@ window.BelajarDeck = (function () {
     }
   }
 
-  // LANGKAH 4: Eksplorasi Papan ESP32 Presisi (vektor rapi + sorotan bagian + opsi lihat foto asli).
+  // LANGKAH 4: Eksplorasi Papan ESP32 Presisi (sorotan di ruang koordinat papan sehingga 100% pas).
   function renderEsp32Explorer(host, slide) {
+    // Koordinat kotak sorotan memakai ruang lokal papan ESP32 (170 x 328) sebelum rotasi 90 derajat.
     const zones = [
-      { id: 'wifi', label: 'Antena Wi-Fi', x: 425, y: 110, r: 34, desc: 'Jalur tembaga zig-zag ini membuat ESP32 bisa terhubung ke Wi-Fi & Bluetooth langsung tanpa modul tambahan.' },
-      { id: 'chip', label: 'Chip ESP32', x: 348, y: 110, r: 42, desc: 'Otak prosesor utama tempat kode programmu disimpan dan dieksekusi terus-menerus.' },
-      { id: 'pins', label: 'Pin GPIO', x: 268, y: 40, r: 32, desc: '30 kaki emas tempat kabel jumper disambung ke LED, tombol, buzzer, servo, dan sensor.' },
-      { id: 'usb', label: 'Port USB', x: 118, y: 110, r: 32, desc: 'Colokan kabel ke laptop untuk mengirim kode (upload) sekaligus memasok daya listrik 5V.' }
+      {
+        id: 'wifi',
+        label: 'Antena Wi-Fi',
+        boxes: [{ x: 45, y: -18, w: 80, h: 42, rx: 5 }],
+        desc: 'Jalur tembaga zig-zag ini membuat ESP32 bisa terhubung ke Wi-Fi & Bluetooth langsung tanpa modul tambahan.'
+      },
+      {
+        id: 'chip',
+        label: 'Chip ESP32',
+        boxes: [{ x: 45, y: 18, w: 80, h: 100, rx: 6 }],
+        desc: 'Otak prosesor utama tempat kode programmu disimpan dan dieksekusi terus-menerus.'
+      },
+      {
+        id: 'pins',
+        label: 'Pin GPIO',
+        boxes: [
+          { x: 1, y: 28, w: 20, h: 284, rx: 5 },
+          { x: 149, y: 28, w: 20, h: 284, rx: 5 }
+        ],
+        desc: '30 kaki emas tempat kabel jumper disambung ke breadboard, LED, tombol, buzzer, servo, dan sensor.'
+      },
+      {
+        id: 'usb',
+        label: 'Port USB',
+        boxes: [{ x: 60, y: 300, w: 50, h: 40, rx: 6 }],
+        desc: 'Colokan kabel ke laptop untuk mengirim kode (upload) sekaligus memasok daya listrik 5V.'
+      }
     ];
     let activeZone = zones[1];
     let showPhoto = false;
 
     function draw() {
       const boardSvg = window.WokwiParts
-        ? window.WokwiParts.renderBoardSvg('ESP32', { '2': true }, null, { x: 0, y: 0, rotate: 0 }, false).replaceAll('tabindex="0"', 'tabindex="-1"')
+        ? window.WokwiParts.renderBoardSvg('ESP32', {}, null, { x: 0, y: 0, rotate: 0 }, false).replaceAll('tabindex="0"', 'tabindex="-1"')
         : '';
+
+      const hitAreasSvg = zones.map((z) => z.boxes.map((b) => `
+        <rect class="esp-hotspot-hit" data-zone="${z.id}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${b.rx}" fill="transparent"/>
+      `).join('')).join('');
+
+      const activeBoxesSvg = activeZone.boxes.map((b) => `
+        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${b.rx}" fill="rgba(232,96,50,0.18)" stroke="#E86032" stroke-width="2.4" stroke-dasharray="6 4" pointer-events="none"/>
+      `).join('');
 
       host.innerHTML = `
         <div class="lab-head">
@@ -364,11 +396,13 @@ window.BelajarDeck = (function () {
         </div>
 
         <div class="lab-controls-row">
-          ${zones.map((z) => `
-            <button type="button" class="mini-seg-btn" data-zone="${z.id}" aria-pressed="${z.id === activeZone.id && !showPhoto}">
-              ${escapeHtml(z.label)}
-            </button>
-          `).join('')}
+          <div class="lab-seg-group" role="group" aria-label="Pilih bagian papan ESP32">
+            ${zones.map((z) => `
+              <button type="button" class="mini-seg-btn" data-zone="${z.id}" aria-pressed="${z.id === activeZone.id && !showPhoto}">
+                ${escapeHtml(z.label)}
+              </button>
+            `).join('')}
+          </div>
         </div>
 
         <div class="lab-canvas-stage">
@@ -377,9 +411,9 @@ window.BelajarDeck = (function () {
             : `<svg class="lab-svg" viewBox="0 0 560 220" width="560" height="220" role="img" aria-label="Papan ESP32 interaktif dengan sorotan bagian ${escapeHtml(activeZone.label)}">
                 <g transform="translate(280 110) rotate(90) scale(1.02) translate(-85 -164)">
                   ${boardSvg}
+                  ${hitAreasSvg}
+                  ${activeBoxesSvg}
                 </g>
-                <circle cx="${activeZone.x}" cy="${activeZone.y}" r="${activeZone.r}" fill="rgba(232,96,50,0.18)" stroke="#E86032" stroke-width="2.5" stroke-dasharray="6 4"/>
-                <circle cx="${activeZone.x}" cy="${activeZone.y}" r="5" fill="#E86032" stroke="#181614" stroke-width="1.5"/>
               </svg>`}
         </div>
 
@@ -388,9 +422,9 @@ window.BelajarDeck = (function () {
         </div>
       `;
 
-      host.querySelectorAll('[data-zone]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const found = zones.find((z) => z.id === btn.dataset.zone);
+      host.querySelectorAll('[data-zone]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const found = zones.find((z) => z.id === el.dataset.zone);
           if (found) {
             activeZone = found;
             showPhoto = false;
@@ -439,7 +473,16 @@ window.BelajarDeck = (function () {
         </div>
 
         <div class="lab-canvas-stage">
-          <svg class="lab-svg" viewBox="0 0 560 200" width="560" height="200" role="img" aria-label="Sirkuit tertutup dari Pin D2 melalui Resistor dan LED kembali ke GND">
+          <svg class="lab-svg" viewBox="0 0 560 200" width="560" height="200" role="img" aria-label="Sirkuit tertutup dari Pin D2 melalui Breadboard, Resistor, dan LED kembali ke GND">
+            <!-- Breadboard alas rakit komponen -->
+            <rect x="176" y="16" width="346" height="168" rx="8" fill="#EAE5DC" stroke="#A69F95" stroke-width="1.6"/>
+            <line x1="190" y1="28" x2="508" y2="28" stroke="#DC2626" stroke-width="1.6" opacity="0.75"/>
+            <line x1="190" y1="172" x2="508" y2="172" stroke="#2563EB" stroke-width="1.6" opacity="0.75"/>
+            <rect x="178" y="96" width="342" height="10" fill="#D5CFC5"/>
+            <text x="514" y="31" text-anchor="end" fill="#B91C1C" font-family="Consolas, monospace" font-size="9" font-weight="700">+</text>
+            <text x="514" y="175" text-anchor="end" fill="#1D4ED8" font-family="Consolas, monospace" font-size="9" font-weight="700">-</text>
+            <text x="190" y="166" fill="#6B655E" font-family="Consolas, monospace" font-size="8.5" font-weight="600">Breadboard</text>
+
             <path d="M 96 58 L 464 58 L 464 150 L 96 150 Z" fill="none" stroke="#363330" stroke-width="8" stroke-linejoin="round"/>
             <path d="M 96 58 L 464 58 L 464 150 L 96 150 Z" fill="none" stroke="${wireColor}" stroke-width="3.6" stroke-linejoin="round" class="${flowCls}"/>
 
@@ -456,7 +499,7 @@ window.BelajarDeck = (function () {
                  <rect x="248" y="42" width="9" height="32" fill="#B8291E"/>
                  <rect x="268" y="42" width="9" height="32" fill="#6B3E26"/>
                  <rect x="292" y="42" width="8" height="32" fill="#C9A24B"/>
-                 <text x="264" y="29" text-anchor="middle" fill="#EAE6DF" font-size="11" font-weight="600">Resistor 220 Ohm</text>`
+                 <text x="264" y="38" text-anchor="middle" fill="#2A2724" font-size="10" font-weight="700">Resistor 220 Ohm</text>`
               : `<rect x="206" y="42" width="116" height="32" rx="6" fill="#311917" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="4 3"/>
                  <text x="264" y="62" text-anchor="middle" fill="#FCA5A5" font-size="11" font-weight="700">Tanpa Resistor!</text>`}
 
@@ -466,7 +509,7 @@ window.BelajarDeck = (function () {
             <text x="464" y="108" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">LED</text>
 
             <rect x="218" y="136" width="124" height="28" rx="6" fill="#252320" stroke="#524C45" stroke-width="1.2"/>
-            <text x="280" y="154" text-anchor="middle" fill="#BDB6AC" font-family="Consolas, monospace" font-size="10.5">Jalur Pulang GND</text>
+            <text x="280" y="154" text-anchor="middle" fill="#EAE6DF" font-family="Consolas, monospace" font-size="10.5">Jalur Pulang GND</text>
           </svg>
         </div>
 
