@@ -31,9 +31,9 @@ fn all_components() -> list[ComponentSpec] {
         pins_summary: "30 pin: 3V3, GND, dan pin GPIO (misal GPIO 2, 4, 5, 18, 19).",
         voltage: "3.3V (daya masuk USB 5V)",
         image_ai: "/assets/components-ai/esp32.svg",
-        image_ai_label: "Ilustrasi Studio",
+        image_ai_label: "Recreate Studio (Gemini)",
         image: "/assets/components/esp32.svg",
-        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC0)"
+        credit: "Recreate Studio Gemini + Foto Asli Wikimedia Commons (CC0)"
     })
 
     items.push(ComponentSpec {
@@ -59,9 +59,9 @@ fn all_components() -> list[ComponentSpec] {
         pins_summary: "Rel samping merah (+) dan biru (-) menyambung memanjang; 5 lubang tengah menyambung pendek per baris.",
         voltage: "Pasif (hanya jalur logam)",
         image_ai: "/assets/components-ai/breadboard.svg",
-        image_ai_label: "Ilustrasi Studio",
+        image_ai_label: "Recreate Studio (Gemini)",
         image: "/assets/components/breadboard.svg",
-        credit: "Ilustrasi Studio + Foto Asli Evan-Amos, Wikimedia Commons (CC0)"
+        credit: "Recreate Studio Gemini + Foto Asli Evan-Amos, Wikimedia Commons (CC0)"
     })
 
     items.push(ComponentSpec {
@@ -87,9 +87,9 @@ fn all_components() -> list[ComponentSpec] {
         pins_summary: "2 kaki bebas bolak-balik (tidak punya kutub + atau -).",
         voltage: "Bekerja di semua tegangan rendah",
         image_ai: "/assets/components-ai/resistor.svg",
-        image_ai_label: "Ilustrasi Studio",
+        image_ai_label: "Ilustrasi Studio Detail",
         image: "/assets/components/resistor.svg",
-        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 2.0)"
+        credit: "Ilustrasi Studio Detail + Foto Asli Wikimedia Commons (CC BY-SA 2.0)"
     })
 
     items.push(ComponentSpec {
@@ -101,9 +101,9 @@ fn all_components() -> list[ComponentSpec] {
         pins_summary: "4 kaki (2 pasang yang saling menyambung saat ditekan).",
         voltage: "3.3V / 5V sinyal digital",
         image_ai: "/assets/components-ai/button.svg",
-        image_ai_label: "Ilustrasi Studio",
+        image_ai_label: "Recreate Studio (Gemini)",
         image: "/assets/components/button.svg",
-        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 3.0)"
+        credit: "Recreate Studio Gemini + Foto Asli Wikimedia Commons (CC BY-SA 3.0)"
     })
 
     items.push(ComponentSpec {
@@ -115,9 +115,9 @@ fn all_components() -> list[ComponentSpec] {
         pins_summary: "4 pin: VCC, TRIG (kirim), ECHO (terima), GND.",
         voltage: "5V / logika 3.3V",
         image_ai: "/assets/components-ai/hc-sr04.svg",
-        image_ai_label: "Ilustrasi Studio",
+        image_ai_label: "Ilustrasi Studio Detail",
         image: "/assets/components/hc-sr04.svg",
-        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 4.0)"
+        credit: "Ilustrasi Studio Detail + Foto Asli Wikimedia Commons (CC BY-SA 4.0)"
     })
 
     items.push(ComponentSpec {
@@ -129,9 +129,9 @@ fn all_components() -> list[ComponentSpec] {
         pins_summary: "3 pin aktif: VCC (+), DATA (sinyal), GND (-).",
         voltage: "3.3V - 5V",
         image_ai: "/assets/components-ai/dht22.svg",
-        image_ai_label: "Ilustrasi Studio",
+        image_ai_label: "Ilustrasi Studio Detail",
         image: "/assets/components/dht22.svg",
-        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 4.0)"
+        credit: "Ilustrasi Studio Detail + Foto Asli Wikimedia Commons (CC BY-SA 4.0)"
     })
 
     items.push(ComponentSpec {
@@ -157,9 +157,9 @@ fn all_components() -> list[ComponentSpec] {
         pins_summary: "2 kaki: Positif (+) bertanda plus dan Negatif (-).",
         voltage: "3.3V - 5V",
         image_ai: "/assets/components-ai/buzzer.svg",
-        image_ai_label: "Ilustrasi Studio",
+        image_ai_label: "Ilustrasi Studio Detail",
         image: "/assets/components/buzzer.svg",
-        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 3.0)"
+        credit: "Ilustrasi Studio Detail + Foto Asli Wikimedia Commons (CC BY-SA 3.0)"
     })
 
     return items

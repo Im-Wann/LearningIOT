@@ -1,25 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
   <defs>
-    <filter id="s" x="-10%" y="-10%" width="125%" height="130%">
-      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#181614" flood-opacity="0.18"/>
-    </filter>
-    <radialGradient id="topcap" cx="42%" cy="38%" r="60%">
-      <stop offset="0%" stop-color="#3B3734"/>
-      <stop offset="100%" stop-color="#1B1917"/>
+    <radialGradient id="bg" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#F7F4EE"/>
+      <stop offset="100%" stop-color="#EAE4D9"/>
     </radialGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="12"/>
+      <feOffset dx="0" dy="16"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.28"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="cylSide" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#141312"/>
+      <stop offset="28%" stop-color="#363330"/>
+      <stop offset="56%" stop-color="#1E1C1A"/>
+      <stop offset="86%" stop-color="#2B2926"/>
+      <stop offset="100%" stop-color="#0E0D0C"/>
+    </linearGradient>
+    <radialGradient id="topFace" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#3D3A36"/>
+      <stop offset="65%" stop-color="#22201E"/>
+      <stop offset="100%" stop-color="#141312"/>
+    </radialGradient>
+    <radialGradient id="brassDisc" cx="45%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#F5DC86"/>
+      <stop offset="55%" stop-color="#C9A23F"/>
+      <stop offset="100%" stop-color="#705414"/>
+    </radialGradient>
+    <linearGradient id="pinM" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8A8780"/>
+      <stop offset="45%" stop-color="#F4F3F0"/>
+      <stop offset="100%" stop-color="#6B6862"/>
+    </linearGradient>
   </defs>
-  <rect width="480" height="360" fill="#F4F1EC"/>
-  <g filter="url(#s)">
-    <!-- 2 metal pins -->
-    <rect x="210" y="246" width="8" height="44" rx="3" fill="#B5AFA6"/>
-    <rect x="262" y="246" width="8" height="36" rx="3" fill="#B5AFA6"/>
-    <!-- Matte black cylindrical piezo body -->
-    <circle cx="240" cy="174" r="82" fill="url(#topcap)" stroke="#4A4540" stroke-width="2.5"/>
-    <circle cx="240" cy="174" r="64" fill="none" stroke="#36322E" stroke-width="1.5"/>
-    <!-- Center acoustic sound hole -->
-    <circle cx="240" cy="174" r="18" fill="#0F0E0D" stroke="#6B655E" stroke-width="2"/>
-    <circle cx="240" cy="174" r="8" fill="#B88A44" opacity="0.65"/>
-    <!-- Positive polarity mark -->
-    <text x="192" y="148" font-family="Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#DED9D0">+</text>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="442" rx="176" ry="42" fill="#181614" opacity="0.16"/>
+  <g filter="url(#shadow)">
+    <!-- 2 metallic pins emerging underneath (longer positive +, shorter negative -) -->
+    <rect x="334" y="420" width="12" height="96" rx="4" fill="url(#pinM)"/>
+    <rect x="454" y="420" width="12" height="74" rx="4" fill="url(#pinM)"/>
+    <!-- Matte black cylindrical piezo buzzer housing -->
+    <path d="M 244 248 V 376 C 244 426, 314 456, 400 456 C 486 456, 556 426, 556 376 V 248 Z" fill="url(#cylSide)" stroke="#0D0C0B" stroke-width="2"/>
+    <!-- Subtle specular band along top rim -->
+    <ellipse cx="400" cy="248" rx="156" ry="82" fill="url(#topFace)" stroke="#524D47" stroke-width="2.5"/>
+    <ellipse cx="400" cy="248" rx="142" ry="73" fill="none" stroke="#3D3935" stroke-width="1.8"/>
+    <!-- Recessed sound emission cavity revealing brass piezo element inside -->
+    <ellipse cx="400" cy="248" rx="34" ry="19" fill="#0B0A0A" stroke="#5E5850" stroke-width="2"/>
+    <ellipse cx="400" cy="252" rx="22" ry="11" fill="url(#brassDisc)" opacity="0.88"/>
+    <ellipse cx="400" cy="251" rx="9" ry="4.5" fill="#E6E1D6" opacity="0.65"/>
+    <!-- Raised molded '+' polarity symbol on positive side -->
+    <g transform="translate(310 218)">
+      <circle cx="0" cy="0" r="18" fill="none" stroke="#8C867E" stroke-width="2"/>
+      <path d="M -8 0 H 8 M 0 -8 V 8" stroke="#D9D4CC" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+    <!-- Crisp micro housing marking -->
+    <text x="478" y="276" text-anchor="middle" fill="#7D776F" font-family="Consolas, monospace" font-size="13" font-weight="700">5V PIEZO</text>
   </g>
 </svg>

@@ -1,29 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
   <defs>
-    <filter id="s" x="-10%" y="-10%" width="125%" height="130%">
-      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#181614" flood-opacity="0.16"/>
+    <radialGradient id="bg" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#F7F4EE"/>
+      <stop offset="100%" stop-color="#EAE4D9"/>
+    </radialGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10"/>
+      <feOffset dx="0" dy="14"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.22"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#DEC6A3"/>
-      <stop offset="55%" stop-color="#C8A981"/>
-      <stop offset="100%" stop-color="#A68760"/>
+    <linearGradient id="lead" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ECEBE8"/>
+      <stop offset="30%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#A5A29B"/>
+      <stop offset="100%" stop-color="#6A6760"/>
     </linearGradient>
-    <linearGradient id="lead" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#D9D5CE"/>
-      <stop offset="100%" stop-color="#8F8A82"/>
+    <linearGradient id="body" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DFC49F"/>
+      <stop offset="22%" stop-color="#ECD6B7"/>
+      <stop offset="55%" stop-color="#C9A276"/>
+      <stop offset="86%" stop-color="#9A744B"/>
+      <stop offset="100%" stop-color="#7B5A37"/>
+    </linearGradient>
+    <linearGradient id="bandRed" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E03125"/>
+      <stop offset="24%" stop-color="#F15447"/>
+      <stop offset="60%" stop-color="#B11B13"/>
+      <stop offset="100%" stop-color="#6F0E09"/>
+    </linearGradient>
+    <linearGradient id="bandBrown" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7A482B"/>
+      <stop offset="24%" stop-color="#9B603D"/>
+      <stop offset="62%" stop-color="#562E18"/>
+      <stop offset="100%" stop-color="#351A0C"/>
+    </linearGradient>
+    <linearGradient id="bandGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DFBE68"/>
+      <stop offset="26%" stop-color="#F9E59D"/>
+      <stop offset="58%" stop-color="#BA8E2F"/>
+      <stop offset="86%" stop-color="#8A641B"/>
+      <stop offset="100%" stop-color="#6B4D12"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect width="480" height="360" fill="#F4F1EC"/>
-  <g filter="url(#s)" transform="rotate(-14 240 180)">
-    <!-- Axial wire leads -->
-    <rect x="44" y="175" width="110" height="10" rx="5" fill="url(#lead)"/>
-    <rect x="326" y="175" width="110" height="10" rx="5" fill="url(#lead)"/>
-    <!-- Ceramic resistor body -->
-    <path d="M150 156 C150 144, 174 144, 184 152 L296 152 C306 144, 330 144, 330 156 L330 204 C330 216, 306 216, 296 208 L184 208 C174 216, 150 216, 150 204 Z" fill="url(#body)" stroke="#8F734F" stroke-width="1.5"/>
-    <!-- 220 Ohm bands: Red, Red, Brown, Gold -->
-    <rect x="176" y="149" width="16" height="62" fill="#B8291E"/>
-    <rect x="206" y="152" width="16" height="56" fill="#B8291E"/>
-    <rect x="236" y="152" width="16" height="56" fill="#6B3E26"/>
-    <rect x="284" y="150" width="14" height="60" fill="#C9A24B"/>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="396" rx="285" ry="20" fill="#181614" opacity="0.1"/>
+  <g filter="url(#shadow)" transform="rotate(-10 400 300)">
+    <!-- Axial tinned copper wire leads -->
+    <rect x="64" y="291" width="184" height="18" rx="5" fill="url(#lead)"/>
+    <rect x="552" y="291" width="184" height="18" rx="5" fill="url(#lead)"/>
+    <rect x="66" y="294" width="180" height="4" fill="#FFFFFF" opacity="0.55"/>
+    <rect x="554" y="294" width="180" height="4" fill="#FFFFFF" opacity="0.55"/>
+    <!-- Soldered end-cap cones -->
+    <path d="M 244 288 C 254 282, 258 266, 266 254 L 266 346 C 258 334, 254 318, 244 312 Z" fill="url(#body)"/>
+    <path d="M 556 288 C 546 282, 542 266, 534 254 L 534 346 C 542 334, 546 318, 556 312 Z" fill="url(#body)"/>
+    <!-- Ceramic peanut-shaped resistor body -->
+    <path d="M 262 246 C 282 232, 326 232, 348 248 C 370 258, 430 258, 452 248 C 474 232, 518 232, 538 246 C 552 260, 552 340, 538 354 C 518 368, 474 368, 452 352 C 430 342, 370 342, 348 352 C 326 368, 282 368, 262 354 C 248 340, 248 260, 262 246 Z" fill="url(#body)" stroke="#7E5E3C" stroke-width="1.5"/>
+    <!-- 4 Color Bands: Red, Red, Brown, Metallic Gold (220 Ohm +-5%) -->
+    <path d="M 284 238 C 294 235, 304 236, 312 239 L 312 361 C 304 364, 294 365, 284 362 Z" fill="url(#bandRed)"/>
+    <path d="M 332 244 C 340 247, 349 251, 358 253 L 358 347 C 349 349, 340 353, 332 356 Z" fill="url(#bandRed)"/>
+    <path d="M 386 254 L 414 254 L 414 346 L 386 346 Z" fill="url(#bandBrown)"/>
+    <path d="M 476 239 C 484 236, 494 235, 504 238 L 504 362 C 494 365, 484 364, 476 361 Z" fill="url(#bandGold)"/>
+    <!-- Metallic sparkle micro-texture on gold band -->
+    <g fill="#FFF5C4" opacity="0.55">
+      <circle cx="484" cy="260" r="2.2"/><circle cx="496" cy="272" r="1.8"/><circle cx="488" cy="284" r="2.5"/>
+      <circle cx="495" cy="300" r="2"/><circle cx="483" cy="316" r="1.8"/><circle cx="497" cy="332" r="2.2"/>
+    </g>
+    <!-- Continuous lacquer specular reflection across ceramic body & bands -->
+    <path d="M 272 252 C 304 242, 334 250, 354 260 C 378 267, 422 267, 446 260 C 466 250, 496 242, 528 252 C 534 258, 534 274, 524 276 C 490 269, 464 276, 446 282 C 422 287, 378 287, 354 282 C 336 276, 310 269, 276 276 C 266 274, 266 258, 272 252 Z" fill="url(#gloss)"/>
   </g>
 </svg>
