@@ -16,15 +16,15 @@ function run(route, payload) {
   });
 }
 
-export default async function handler(req) {
-  const route = new URL(req.url).searchParams.get('route');
+async function handle(req) {
+  const route = new URL(req.url, 'http://localhost').searchParams.get('route');
   if (!routes.has(route)) return error(404, 'Halaman tidak ditemukan.');
   const simulate = route === 'simulate';
   if (req.method !== (simulate ? 'POST' : 'GET')) return error(405, 'Metode tidak didukung.');
   if (route === 'health') return Response.json({ ok: true, service: 'LearningIOT', runtime: 'Mora 0.4.1' });
   let payload = '';
   if (simulate) {
-    const raw = await req.text();
+    const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? null);
     if (Buffer.byteLength(raw) > 64 * 1024) return error(413, 'Data simulasi terlalu besar.');
     try {
       const p = JSON.parse(raw);
@@ -56,4 +56,11 @@ export default async function handler(req) {
   } finally {
     metric('learningiot.engine.duration_ms', performance.now() - started, { route, outcome });
   }
+}
+
+export default async function handler(req, res) {
+  const response = await handle(req);
+  res.statusCode = response.status;
+  for (const [name, value] of response.headers) res.setHeader(name, value);
+  res.end(await response.text());
 }
