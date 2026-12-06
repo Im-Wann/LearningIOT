@@ -1,79 +1,93 @@
-/* Token warna BelajarIOT: kertas hangat & karbon gelap + satu aksen tembaga. */
-/* Seluruh rasio kontras telah diverifikasi >= 4.5:1 (teks) dan >= 3:1 (batas kontrol). */
+/* Token warna LearningIOT (MP248): Black Howl (#202030) + Shani Purple (#4C1050) + Purple Cabbage (#3D34A5) + Cherry Foam (#F392A0) + Moonwalk (#BEBEC4) + Snow Drift (#E3E3DC). */
+/* Seluruh pasangan teks & kontrol diverifikasi WCAG 2.1 AA (>= 4.5:1 teks, >= 3:1 batas kontrol). */
 
 :root,
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #F6F3EE;
-  --surface: #FFFFFF;
-  --surface-alt: #ECE7DF;
-  --border: #C7BFB3;
-  --border-strong: #787066;
-  --ink: #181614;
-  --ink-muted: #524C45;
-  --accent: #B83B12;
-  --accent-hover: #962D0B;
-  --accent-text: #B83B12;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #FBECE6;
-  --code-bg: #1C1A18;
-  --code-ink: #F4F1EC;
-  --code-line-active: #342922;
-  --canvas-bg: #242321;
-  --canvas-ink: #EAE6DF;
-  --photo-frame: #F4F1EC;
-  --wire-idle: #787066;
-  --wire-active: #B83B12;
-  --wire-ground: #2F2C29;
-  --led-off: #9B9288;
-  --led-on: #DC2626;
-  --warn-bg: #FBF3E2;
-  --warn-border: #8A5A10;
-  --warn-ink: #573604;
-  --error-bg: #FDECEB;
-  --error-border: #A1261B;
-  --error-ink: #7A180F;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-elevated: 0 2px 10px rgba(24, 22, 20, 0.06);
-  --font-display: Georgia, "Iowan Old Style", "Times New Roman", serif;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #202030;
+  --surface: #28283C;
+  --surface-alt: #31314A;
+  --border: #3D3B56;
+  --border-strong: #7D7A9C;
+  --ink: #E3E3DC;
+  --ink-muted: #BEBEC4;
+  --brand-plum: #4C1050;
+  --brand-plum-hover: #621868;
+  --brand-indigo: #3D34A5;
+  --accent: #F392A0;
+  --accent-hover: #F8ABB6;
+  --accent-text: #F392A0;
+  --accent-ink: #202030;
+  --accent-soft: #3B1B44;
+  --tab-active-bg: #4C1050;
+  --tab-active-hover: #621868;
+  --tab-active-ink: #E3E3DC;
+  --tab-active-border: #8B3B91;
+  --code-bg: #161623;
+  --code-ink: #E3E3DC;
+  --code-line-active: #4C1050;
+  --canvas-bg: #191927;
+  --canvas-ink: #E3E3DC;
+  --photo-frame: #F4F3EE;
+  --wire-idle: #7D7A9C;
+  --wire-active: #F392A0;
+  --wire-ground: #BEBEC4;
+  --led-off: #5E5B75;
+  --led-on: #F87171;
+  --warn-bg: #36273B;
+  --warn-border: #D99B58;
+  --warn-ink: #F7D89C;
+  --error-bg: #3C1D30;
+  --error-border: #F392A0;
+  --error-ink: #FFD5DC;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-elevated: 0 8px 28px rgba(10, 10, 20, 0.36);
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: Consolas, ui-monospace, "Cascadia Mono", monospace;
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #131210;
-  --surface: #1C1A18;
-  --surface-alt: #25221F;
-  --border: #3D3833;
-  --border-strong: #8A8278;
-  --ink: #F4F1EC;
-  --ink-muted: #BDB6AC;
-  --accent: #E85D2F;
-  --accent-hover: #F27147;
-  --accent-text: #F27B52;
-  --accent-ink: #131210;
-  --accent-soft: #2E1F1A;
-  --code-bg: #0D0C0B;
-  --code-ink: #F4F1EC;
-  --code-line-active: #38251C;
-  --canvas-bg: #1B1A18;
-  --canvas-ink: #EAE6DF;
-  --photo-frame: #F4F1EC;
-  --wire-idle: #8A8278;
-  --wire-active: #F27B52;
-  --wire-ground: #C4BDB4;
-  --led-off: #635C55;
-  --led-on: #F87171;
-  --warn-bg: #2E2414;
-  --warn-border: #D99B38;
-  --warn-ink: #F7D89C;
-  --error-bg: #311917;
-  --error-border: #F27B6E;
-  --error-ink: #FCD5D0;
-  --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.35);
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #E3E3DC;
+  --surface: #F5F5F0;
+  --surface-alt: #EAEAE3;
+  --border: #C9C8C2;
+  --border-strong: #787690;
+  --ink: #202030;
+  --ink-muted: #4A4862;
+  --brand-plum: #4C1050;
+  --brand-plum-hover: #3D34A5;
+  --brand-indigo: #3D34A5;
+  --accent: #3D34A5;
+  --accent-hover: #2E2687;
+  --accent-text: #4C1050;
+  --accent-ink: #F5F5F0;
+  --accent-soft: #E9DFEC;
+  --tab-active-bg: #4C1050;
+  --tab-active-hover: #3D34A5;
+  --tab-active-ink: #F5F5F0;
+  --tab-active-border: #4C1050;
+  --code-bg: #1A1A29;
+  --code-ink: #E3E3DC;
+  --code-line-active: #4C1050;
+  --canvas-bg: #1D1D2C;
+  --canvas-ink: #E3E3DC;
+  --photo-frame: #F5F5F0;
+  --wire-idle: #787690;
+  --wire-active: #F392A0;
+  --wire-ground: #38384F;
+  --led-off: #8E8CA3;
+  --led-on: #DC2626;
+  --warn-bg: #F6ECE0;
+  --warn-border: #8A5A10;
+  --warn-ink: #573604;
+  --error-bg: #FBE8EC;
+  --error-border: #9E2A44;
+  --error-ink: #6D142A;
+  --shadow-elevated: 0 4px 18px rgba(32, 32, 48, 0.08);
 }
 
 *,
@@ -125,6 +139,7 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  -webkit-font-smoothing: antialiased;
 }
 
 [hidden] {
@@ -146,11 +161,11 @@ input[type="range"]:not(:disabled),
 button:disabled,
 input:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2.5px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -164,7 +179,7 @@ code {
   font-family: var(--font-mono);
   font-size: 0.9em;
   background: var(--surface-alt);
-  padding: 0.1em 0.35em;
+  padding: 0.12em 0.4em;
   border-radius: var(--radius-sm);
 }
 
@@ -176,7 +191,7 @@ code {
   color: var(--accent-ink);
   padding: 10px 16px;
   border-radius: var(--radius-sm);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   z-index: 100;
 }

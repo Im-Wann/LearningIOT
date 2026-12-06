@@ -503,7 +503,7 @@ window.WokwiParts = (function () {
     const cy = spec.h / 2;
     const pins = getBoardLocalPins(boardId);
     const selectOutline = isSelected
-      ? `<rect x="-6" y="-18" width="${spec.w + 12}" height="${spec.h + 28}" rx="10" fill="none" stroke="#E85D2F" stroke-width="2" stroke-dasharray="5 4" pointer-events="none"/>`
+      ? `<rect x="-6" y="-18" width="${spec.w + 12}" height="${spec.h + 28}" rx="10" fill="none" stroke="#F392A0" stroke-width="2" stroke-dasharray="5 4" pointer-events="none"/>`
       : '';
 
     const pinNodes = pins.map((p) => {
@@ -564,7 +564,7 @@ window.WokwiParts = (function () {
     const cy = spec.h / 2;
     return `
       <svg class="board-preview-svg" viewBox="0 0 380 200" width="380" height="200" aria-hidden="true">
-        <rect width="380" height="200" fill="#181716"/>
+        <rect width="380" height="200" fill="#191927"/>
         <g transform="translate(190 100) rotate(90) scale(0.84) translate(${-cx} ${-cy})">
           ${bodySvg}
           ${spec.id === 'Arduino Uno' ? '' : pins}
@@ -582,14 +582,14 @@ window.WokwiParts = (function () {
     const cy = dims.h / 2;
     const isSelected = state.selectedPartId === part.id;
     const localPins = getPartLocalPins(part);
-    const selectBox = isSelected ? 'stroke="#E85D2F" stroke-width="2" stroke-dasharray="4 3"' : 'stroke="transparent"';
+    const selectBox = isSelected ? 'stroke="#F392A0" stroke-width="2" stroke-dasharray="4 3"' : 'stroke="transparent"';
 
     const pinHtml = localPins.map((p) => {
       const isStart = state.wiringFrom === p.id;
       return `
         <g class="pin-group" data-pin-id="${p.id}" data-pin-label="${p.id}" tabindex="0" role="button" aria-label="Pin ${p.id}">
           <circle cx="${p.x}" cy="${p.y}" r="9" fill="transparent"/>
-          <circle class="pin-pad" cx="${p.x}" cy="${p.y}" r="4.8" fill="${isStart ? '#FFFFFF' : '#E2BE42'}" stroke="${isStart ? '#E85D2F' : '#574612'}" stroke-width="${isStart ? 2.4 : 1.3}"/>
+          <circle class="pin-pad" cx="${p.x}" cy="${p.y}" r="4.8" fill="${isStart ? '#FFFFFF' : '#E2BE42'}" stroke="${isStart ? '#F392A0' : '#574612'}" stroke-width="${isStart ? 2.4 : 1.3}"/>
         </g>
       `;
     }).join('');
@@ -640,10 +640,10 @@ window.WokwiParts = (function () {
       const active = state.activeBuzzers.includes(part.id);
       labelText = part.label ? `${part.label}${active ? ' (BIP!)' : ''}` : '';
       body = `
-        ${active ? '<circle cx="34" cy="30" r="32" fill="none" stroke="#E85D2F" stroke-width="2" stroke-dasharray="5 4"/>' : ''}
+        ${active ? '<circle cx="34" cy="30" r="32" fill="none" stroke="#F392A0" stroke-width="2" stroke-dasharray="5 4"/>' : ''}
         <line x1="22" y1="54" x2="22" y2="66" stroke="#BDB7AE" stroke-width="3"/>
         <line x1="46" y1="54" x2="46" y2="66" stroke="#BDB7AE" stroke-width="3"/>
-        <circle cx="34" cy="30" r="26" fill="#23201E" stroke="${active ? '#E85D2F' : '#57524C'}" stroke-width="2"/>
+        <circle cx="34" cy="30" r="26" fill="#23201E" stroke="${active ? '#F392A0' : '#57524C'}" stroke-width="2"/>
         <circle cx="34" cy="30" r="7" fill="#0E0D0C" stroke="#7A736B" stroke-width="1.5"/>
         <text x="20" y="21" fill="#E6E1D9" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700">+</text>
       `;
