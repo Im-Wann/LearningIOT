@@ -569,6 +569,8 @@ window.learningIotEnglish = {
   "Uji Arus Sirkuit LED + Resistor": "Test LED + Resistor Circuit Current",
   "Ujung Male-Male, Male-Female, atau Female-Female.": "Male-Male, Male-Female, or Female-Female ends.",
   "Ukur jarak HC-SR04 & bunyikan buzzer.": "Measure distance with the HC-SR04 & sound the buzzer.",
+  "Ulangi (Ctrl+Y)": "Redo (Ctrl+Y)",
+  "Urungkan (Ctrl+Z)": "Undo (Ctrl+Z)",
   "untuk papan {_}": "for the {_} board",
   "variabel lokal": "local variable",
   "Variabel lokal: {_}": "Local variable: {_}",

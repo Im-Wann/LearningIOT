@@ -45,17 +45,16 @@ fn starter_projects() -> ProjectList {
         title: "1. Lampu Kedip",
         level: "Dasar",
         board: "ESP32",
-        summary: "Sambungkan pin D2 ke Resistor 220 Ohm dan LED di atas Breadboard lalu pulang ke GND.",
+        summary: "Sambungkan pin D2 ke Resistor 220 Ohm dan LED yang tertancap di Breadboard lalu pulang lewat rel biru (-) ke GND.",
         parts: [
-            StarterPart { id: "bb1", kind: "breadboard", label: "Breadboard", x: 266, y: 204, color: "standard" },
-            StarterPart { id: "res1", kind: "resistor", label: "Resistor 220", x: 282, y: 246, color: "standard" },
-            StarterPart { id: "led1", kind: "led", label: "LED 1", x: 422, y: 194, color: "red" }
+            StarterPart { id: "bb1", kind: "breadboard", label: "Breadboard", x: 248, y: 120, color: "standard" },
+            StarterPart { id: "res1", kind: "resistor", label: "Resistor 220", x: 330, y: 180, color: "standard" },
+            StarterPart { id: "led1", kind: "led", label: "LED 1", x: 400, y: 120, color: "red" }
         ],
         wires: [
-            StarterWire { from_pin: "esp:D2", to_pin: "res1:1", color: "signal" },
-            StarterWire { from_pin: "res1:2", to_pin: "led1:A", color: "signal" },
-            StarterWire { from_pin: "led1:C", to_pin: "bb1:G2", color: "ground" },
-            StarterWire { from_pin: "bb1:G1", to_pin: "esp:GND3", color: "ground" }
+            StarterWire { from_pin: "esp:D2", to_pin: "bb1:e6", color: "signal" },
+            StarterWire { from_pin: "bb1:e15", to_pin: "bb1:bn12", color: "ground" },
+            StarterWire { from_pin: "bb1:bn1", to_pin: "esp:GND3", color: "ground" }
         ],
         code: "void setup() {\n  Serial.begin(115200);\n  pinMode(2, OUTPUT);\n  Serial.println(\"ESP32 siap menyalakan LED!\");\n}\n\nvoid loop() {\n  digitalWrite(2, HIGH);\n  Serial.println(\"LED 1 MENYALA\");\n  delay(800);\n  digitalWrite(2, LOW);\n  Serial.println(\"LED 1 PADAM\");\n  delay(800);\n}",
         hints: [
