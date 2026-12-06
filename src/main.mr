@@ -1,0 +1,160 @@
+// Server HTTP BelajarIOT berbasis Mora murni (http.serve).
+import "./components.mr"
+import "./slides.mr"
+import "./projects.mr"
+import "./simulator.mr"
+import "./saved_projects.mr"
+
+schema HealthBody {
+    ok: bool
+    service: str
+    runtime: str
+    version: str
+}
+
+schema ErrorBody {
+    ok: bool
+    error: str
+}
+
+schema DeleteOkBody {
+    ok: bool
+    deleted_id: str
+}
+
+fn store_file_path() -> str {
+    return env.get_or("BELAJARIOT_STORE", "data/saved_projects.json")
+}
+
+fn content_type_for(path: str) -> str {
+    if str.ends_with(path, ".html") {
+        return "text/html; charset=utf-8"
+    }
+    if str.ends_with(path, ".css") {
+        return "text/css; charset=utf-8"
+    }
+    if str.ends_with(path, ".js") {
+        return "application/javascript; charset=utf-8"
+    }
+    if str.ends_with(path, ".svg") {
+        return "image/svg+xml; charset=utf-8"
+    }
+    if str.ends_with(path, ".json") {
+        return "application/json; charset=utf-8"
+    }
+    if str.ends_with(path, ".md") {
+        return "text/plain; charset=utf-8"
+    }
+    return "text/plain; charset=utf-8"
+}
+
+fn serve_static(rel_path: str) -> Response {
+    if str.contains(rel_path, "..") || str.contains(rel_path, "\\") {
+        return http.json(400, ErrorBody { ok: false, error: "Path tidak valid." })
+    }
+    let full_path = "public/" + rel_path
+    if !fs.exists(full_path) {
+        return http.json(404, ErrorBody { ok: false, error: "Berkas tidak ditemukan: " + rel_path })
+    }
+    try {
+        let body = fs.read(full_path)
+        var headers: map[str, str] = {}
+        headers["Cache-Control"] = "no-cache"
+        return http.response(200, content_type_for(full_path), body, headers)
+    } catch e {
+        return http.json(500, ErrorBody { ok: false, error: "Gagal membaca berkas: " + e.message })
+    }
+}
+
+fn handle(req: Request) -> Response {
+    if req.method == "GET" && req.path == "/api/health" {
+        return http.json(200, HealthBody {
+            ok: true,
+            service: "BelajarIOT",
+            runtime: "Mora 0.4.1",
+            version: "0.2.0"
+        })
+    }
+
+    if req.method == "GET" && req.path == "/api/slides" {
+        return http.json(200, build_slides())
+    }
+
+    if req.method == "GET" && req.path == "/api/components" {
+        return http.json(200, component_catalog())
+    }
+
+    if req.method == "GET" && req.path == "/api/projects" {
+        return http.json(200, starter_projects())
+    }
+
+    if req.method == "GET" && req.path == "/api/saved-projects" {
+        let saved = load_saved_projects(store_file_path())
+        return http.json(200, SavedProjectList { count: len(saved), projects: saved })
+    }
+
+    if req.method == "POST" && req.path == "/api/saved-projects" {
+        try {
+            let input = json.parse(req.body, SaveProjectInput)
+            match save_user_project(store_file_path(), input) {
+                Ok(created) => {
+                    return http.json(201, created)
+                }
+                Err(reason) => {
+                    return http.json(400, ErrorBody { ok: false, error: reason })
+                }
+            }
+        } catch e {
+            return http.json(400, ErrorBody { ok: false, error: "Format data simpan proyek tidak valid: " + e.message })
+        }
+    }
+
+    if req.method == "DELETE" && str.starts_with(req.path, "/api/saved-projects/") {
+        let target_id = str.slice(req.path, len("/api/saved-projects/"), len(req.path))
+        match delete_user_project(store_file_path(), target_id) {
+            Ok(_ok) => {
+                return http.json(200, DeleteOkBody { ok: true, deleted_id: target_id })
+            }
+            Err(reason) => {
+                return http.json(404, ErrorBody { ok: false, error: reason })
+            }
+        }
+    }
+
+    if req.method == "POST" && req.path == "/api/simulate" {
+        try {
+            let payload = json.parse(req.body, SimRequest)
+            let result = simulate_sketch(payload)
+            if result.ok {
+                return http.json(200, result)
+            }
+            return http.json(422, result)
+        } catch e {
+            return http.json(400, ErrorBody { ok: false, error: "Format permintaan simulasi tidak valid: " + e.message })
+        }
+    }
+
+    if req.method == "GET" && (req.path == "/" || req.path == "/index.html") {
+        return serve_static("index.html")
+    }
+
+    if req.method == "GET" && str.starts_with(req.path, "/css/") {
+        return serve_static(str.slice(req.path, 1, len(req.path)))
+    }
+
+    if req.method == "GET" && str.starts_with(req.path, "/js/") {
+        return serve_static(str.slice(req.path, 1, len(req.path)))
+    }
+
+    if req.method == "GET" && str.starts_with(req.path, "/assets/") {
+        return serve_static(str.slice(req.path, 1, len(req.path)))
+    }
+
+    return http.json(404, ErrorBody { ok: false, error: "Halaman tidak ditemukan." })
+}
+
+fn main() {
+    let addr = env.get_or("BELAJARIOT_ADDR", "127.0.0.1:8080")
+    print("BelajarIOT berjalan di http://" + addr)
+    http.serve(addr, handle)
+}

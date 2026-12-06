@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BelajarIOT | Belajar &amp; Simulator IoT Berbasis Mora</title>
+  <meta name="description" content="Belajar dasar IoT dan simulasi rangkaian ESP32/Arduino di browser berbasis bahasa Mora.">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#materi" data-nav-view="materi">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="6" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <line x1="10" y1="13" x2="22" y2="13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="22" cy="13" r="2.2" fill="currentColor"/>
+        </svg>
+        <span>BelajarIOT</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Navigasi utama">
+        <button type="button" class="nav-tab" data-view="materi" aria-pressed="true">Materi</button>
+        <button type="button" class="nav-tab" data-view="simulator" aria-pressed="false">Simulator</button>
+        <button type="button" class="nav-tab" data-view="komponen" aria-pressed="false">Komponen</button>
+        <button type="button" class="nav-tab" data-view="koleksi" aria-pressed="false">Koleksi</button>
+      </nav>
+
+      <div class="header-tools">
+        <button type="button" id="motion-toggle" class="tool-btn" aria-pressed="false" aria-label="Jeda atau lanjutkan animasi">Jeda</button>
+        <button type="button" id="theme-toggle" class="tool-btn" aria-pressed="false">Gelap</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell main-area">
+    <div id="global-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- VIEW 1: MATERI DASAR (40% TEORI RINGKAS + 60% PRAKTIK LANGSUNG) -->
+    <section id="view-materi" class="view-section deck-view" aria-labelledby="slide-title-heading">
+      <div class="deck-topbar">
+        <p class="chapter-kicker"><span class="pin-rule" aria-hidden="true"></span><span id="slide-chapter">Langkah 1 / 6</span></p>
+        <div class="deck-topbar-right">
+          <div class="deck-counter" aria-live="polite">
+            <span id="slide-progress-label">1 / 6</span>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="slide-progress-fill"></div>
+            </div>
+          </div>
+          <button type="button" id="btn-skip-to-sim" class="mini-seg-btn">Langsung Simulator</button>
+        </div>
+      </div>
+
+      <article class="slide-frame" id="slide-stage" aria-live="polite">
+        <div class="loading-box" id="slides-loading">
+          <h1 id="slide-title-heading" class="slide-title">Memuat materi...</h1>
+        </div>
+      </article>
+
+      <div class="slide-controls" aria-label="Navigasi langkah">
+        <button type="button" id="btn-prev-slide" class="control-btn">Sebelumnya</button>
+        <div class="slide-dots" id="slide-index-list" role="group" aria-label="Nomor langkah"></div>
+        <button type="button" id="btn-next-slide" class="control-btn primary-btn">Berikutnya</button>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SIMULATOR SIRKUIT (2 KOLOM PENUH, ZERO-SCROLL DESKTOP) -->
+    <section id="view-simulator" class="view-section" aria-label="Simulator Sirkuit" hidden>
+      <div class="sim-bar">
+        <div class="sim-selectors">
+          <div class="inline-select">
+            <span class="select-field-label">Proyek</span>
+            <div id="project-select-host" class="select-host"></div>
+          </div>
+          <div class="inline-select">
+            <span class="select-field-label">Papan</span>
+            <div id="board-select-host" class="select-host"></div>
+          </div>
+        </div>
+        <div class="sim-bar-actions">
+          <button type="button" id="btn-run-sim" class="control-btn primary-btn btn-with-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.8L13.2 8 4 13.2V2.8z"/></svg>
+            <span>Jalankan</span>
+          </button>
+          <button type="button" id="btn-stop-sim" class="control-btn btn-with-icon" disabled>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>
+            <span>Stop</span>
+          </button>
+          <button type="button" id="btn-sound-toggle" class="control-btn btn-with-icon" aria-pressed="true">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h2.8L9 3v10L5.3 10H2.5V6z"/><path d="M11.6 5.5a3.5 3.5 0 0 1 0 5"/></svg>
+            <span id="sound-toggle-label">Suara: Nyala</span>
+          </button>
+          <button type="button" id="btn-open-save-modal" class="control-btn btn-with-icon">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h8.2L13.5 5v8.5H3V2.5z"/><path d="M5.5 2.5v4h5v-4"/><path d="M5.5 13.5v-4h5v4"/></svg>
+            <span>Simpan</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="wokwi-ide" id="wokwi-ide">
+        <!-- PANEL KIRI: KODE + DIAGRAM.JSON + SERIAL -->
+        <div class="ide-left">
+          <div class="ide-tabs-row">
+            <div class="ide-tab-group" role="group" aria-label="Tab editor">
+              <button type="button" class="ide-tab" data-ide-tab="code" aria-pressed="true">sketch.ino</button>
+              <button type="button" class="ide-tab" data-ide-tab="diagram" aria-pressed="false">diagram.json</button>
+              <button type="button" class="ide-tab" data-ide-tab="hints" aria-pressed="false">Kamus</button>
+            </div>
+            <div class="ide-editor-actions">
+              <button type="button" id="btn-code-suggest" class="mini-seg-btn" title="Buka daftar saran kode (Ctrl+Space)">Saran</button>
+              <button type="button" id="btn-reset-code" class="text-btn compact-text-btn">Reset</button>
+            </div>
+          </div>
+
+          <div id="ide-panel-code" class="ide-editor-shell">
+            <div class="ide-editor-wrap">
+              <div id="code-gutter" class="code-gutter" aria-hidden="true"></div>
+              <div class="code-stage">
+                <pre id="code-highlight" class="code-highlight" aria-hidden="true"></pre>
+                <textarea id="code-editor" class="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" rows="14" aria-label="Editor kode sketch.ino"></textarea>
+                <div id="code-autocomplete" class="code-autocomplete" hidden></div>
+              </div>
+            </div>
+            <div id="code-status-bar" class="code-status-bar" aria-live="polite">
+              <span class="status-msg">Ctrl+Space: saran kode · Ctrl+Enter: jalankan</span>
+              <span class="status-pos">B1:K1</span>
+            </div>
+          </div>
+
+          <div id="ide-panel-diagram" class="ide-diagram-wrap" hidden>
+            <pre id="diagram-json-view" class="diagram-json-pre"></pre>
+          </div>
+
+          <div id="ide-panel-hints" class="ide-hints-wrap" hidden>
+            <ul class="hint-list" id="code-hints-list"></ul>
+          </div>
+
+          <div id="sim-error-box" class="alert-box alert-error" role="alert" hidden></div>
+          <div id="sim-warning-box" class="alert-box alert-warn" role="status" hidden></div>
+
+          <div class="serial-panel">
+            <div class="serial-head">
+              <h3>Serial Monitor</h3>
+              <button type="button" id="btn-clear-serial" class="text-btn compact-text-btn">Bersihkan</button>
+            </div>
+            <div id="serial-output" class="serial-output" role="log" aria-live="polite">
+              <p class="serial-empty">Tekan Jalankan untuk melihat keluaran Serial.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL KANAN: KANVAS RANGKAIAN + DRAWER KIT ESP32 -->
+        <div class="ide-right">
+          <div class="canvas-toolbar">
+            <button type="button" id="btn-toggle-kit" class="mini-seg-btn primary-btn btn-with-icon" aria-expanded="false" aria-controls="kit-sidebar">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+              <span>Kit ESP32</span>
+            </button>
+            <button type="button" id="btn-rotate-selected" class="mini-seg-btn btn-with-icon" disabled>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.4-3.5"/><path d="M13 2.5v3h-3"/></svg>
+              <span>Putar (R)</span>
+            </button>
+            <button type="button" id="btn-auto-wire" class="mini-seg-btn btn-with-icon" disabled>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5l3-3"/><path d="M4.5 11.5a2.5 2.5 0 0 1 0-3.5L6 6.5"/><path d="M11.5 4.5a2.5 2.5 0 0 1 0 3.5L10 9.5"/></svg>
+              <span>Auto-Kabel</span>
+            </button>
+            <button type="button" id="btn-delete-selected" class="mini-seg-btn" disabled>Hapus</button>
+            <button type="button" id="btn-clear-wires" class="mini-seg-btn">Reset Kabel</button>
+            <span id="canvas-selection-info" class="canvas-inline-status" aria-live="polite"></span>
+          </div>
+
+          <div class="circuit-stage">
+            <div class="canvas-frame">
+              <div class="circuit-canvas wokwi-canvas-box" id="circuit-canvas"></div>
+
+              <div id="canvas-hud-guide" class="canvas-hud-pill" aria-live="polite">
+                Seret papan/komponen atau pakai Panah · Tekan R untuk putar
+              </div>
+
+              <div class="canvas-zoom-bar" role="group" aria-label="Kontrol tampilan kanvas">
+                <button type="button" id="btn-zoom-out" class="canvas-zoom-btn" aria-label="Perkecil kanvas">-</button>
+                <button type="button" id="btn-reset-view" class="canvas-zoom-btn canvas-zoom-reset" aria-label="Reset posisi dan zoom kanvas">100%</button>
+                <button type="button" id="btn-zoom-in" class="canvas-zoom-btn" aria-label="Perbesar kanvas">+</button>
+              </div>
+            </div>
+
+            <!-- DRAWER VISUAL ESP32 KIT (MENUMPANG DI TEPI KANAN KANVAS) -->
+            <aside id="kit-sidebar" class="kit-sidebar" aria-label="Sidebar visual komponen ESP32 Kit" hidden>
+              <div class="kit-sidebar-head">
+                <div>
+                  <h3>ESP32 Kit</h3>
+                  <p class="kit-sidebar-sub">Klik atau tarik ke kanvas</p>
+                </div>
+                <button type="button" id="btn-close-kit" class="mini-seg-btn" aria-label="Tutup sidebar ESP32 Kit">Tutup</button>
+              </div>
+              <div class="kit-search-wrap">
+                <label for="kit-search" class="sr-only">Cari komponen ESP32 Kit</label>
+                <input type="search" id="kit-search" class="kit-search-input" placeholder="Cari komponen...">
+              </div>
+              <div class="kit-filter-tabs" id="kit-group-tabs" role="group" aria-label="Kategori komponen">
+                <button type="button" class="kit-cat-btn" data-kit-group="Semua" aria-pressed="true">Semua</button>
+                <button type="button" class="kit-cat-btn" data-kit-group="Output" aria-pressed="false">Output</button>
+                <button type="button" class="kit-cat-btn" data-kit-group="Input" aria-pressed="false">Input</button>
+                <button type="button" class="kit-cat-btn" data-kit-group="Sensor" aria-pressed="false">Sensor</button>
+              </div>
+              <div id="kit-sidebar-grid" class="kit-sidebar-grid"></div>
+            </aside>
+          </div>
+
+          <div class="physical-controls" id="physical-controls">
+            <div class="control-group" id="ctrl-distance-wrap" hidden>
+              <label for="slider-distance">Jarak HC-SR04: <strong id="val-distance">15 cm</strong></label>
+              <input type="range" id="slider-distance" class="mora-range" min="5" max="80" value="15">
+            </div>
+
+            <div class="control-group" id="ctrl-temp-wrap" hidden>
+              <label for="slider-temp">Suhu DHT22: <strong id="val-temp">33 C</strong></label>
+              <input type="range" id="slider-temp" class="mora-range" min="18" max="45" value="33">
+              <label for="slider-humidity">Kelembapan: <strong id="val-humidity">62%</strong></label>
+              <input type="range" id="slider-humidity" class="mora-range" min="25" max="95" value="62">
+            </div>
+
+            <div class="control-group" id="ctrl-pot-wrap" hidden>
+              <label for="slider-pot">Potensiometer: <strong id="val-pot">512</strong></label>
+              <input type="range" id="slider-pot" class="mora-range" min="0" max="1023" value="512">
+            </div>
+
+            <div class="control-group" id="ctrl-pir-wrap" hidden>
+              <button type="button" id="btn-toggle-pir" class="control-btn" aria-pressed="false">Sensor PIR: Diam (LOW)</button>
+            </div>
+
+            <div class="control-group" id="ctrl-ldr-wrap" hidden>
+              <label for="slider-ldr">Cahaya LDR: <strong id="val-ldr">60%</strong></label>
+              <input type="range" id="slider-ldr" class="mora-range" min="0" max="100" value="60">
+            </div>
+
+            <div class="canvas-status-strip">
+              <p id="step-explainer-text" class="step-inline-readout" aria-live="polite">Siap dijalankan di Mora.</p>
+              <div class="wire-legend" aria-label="Arti warna kabel">
+                <span class="wire-legend-item"><span class="wire-swatch" style="background:#F59E0B"></span>Out</span>
+                <span class="wire-legend-item"><span class="wire-swatch" style="background:#2DD4BF"></span>In</span>
+                <span class="wire-legend-item"><span class="wire-swatch" style="background:#EF4444"></span>+</span>
+                <span class="wire-legend-item"><span class="wire-swatch" style="background:#94A3B8"></span>GND</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: KAMUS KOMPONEN -->
+    <section id="view-komponen" class="view-section" aria-labelledby="comp-heading" hidden>
+      <div class="compact-head">
+        <h2 id="comp-heading" class="view-title">Kamus Komponen</h2>
+      </div>
+      <div class="catalog-layout" id="catalog-layout">
+        <div class="catalog-list" id="component-list" role="listbox" aria-label="Pilih komponen">
+          <p class="muted-text">Memuat...</p>
+        </div>
+        <article class="catalog-detail" id="component-detail" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <!-- VIEW 4: KOLEKSI PROYEK & BENTUK PAPAN -->
+    <section id="view-koleksi" class="view-section" aria-labelledby="koleksi-heading" hidden>
+      <div class="compact-head">
+        <h2 id="koleksi-heading" class="view-title">Papan ESP32 &amp; Koleksi Proyek</h2>
+      </div>
+
+      <div class="gallery-section">
+        <div class="board-gallery-grid" id="board-gallery-grid"></div>
+      </div>
+
+      <div class="saved-section">
+        <div class="saved-header">
+          <div>
+            <h3 class="sub-section-title">Proyek Tersimpan</h3>
+            <p id="saved-count-label" class="muted-text" aria-live="polite">0 proyek tersimpan</p>
+          </div>
+          <div class="inline-select">
+            <span class="select-field-label">Filter</span>
+            <div id="saved-filter-host" class="select-host"></div>
+          </div>
+        </div>
+        <div id="saved-projects-list" class="saved-projects-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <div class="shell footer-inner">
+      <p>BelajarIOT · <span id="engine-status">Mora</span></p>
+      <p><a href="/assets/CREDITS.md" target="_blank" rel="noopener">Lisensi foto</a></p>
+    </div>
+  </footer>
+
+  <!-- MODAL SIMPAN PROYEK -->
+  <div id="save-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-modal-title" hidden>
+    <div class="modal-card">
+      <h3 id="save-modal-title" class="slide-title">Simpan Proyek</h3>
+      <p id="save-board-summary" class="muted-text"></p>
+      <form id="save-project-form" class="save-form">
+        <div class="form-field">
+          <label for="save-title">Nama Proyek</label>
+          <input type="text" id="save-title" maxlength="80" placeholder="Contoh: Lampu Tidur ESP32-C3" required>
+        </div>
+        <div class="form-field">
+          <label for="save-author">Pembuat (opsional)</label>
+          <input type="text" id="save-author" maxlength="50" placeholder="Nama kamu">
+        </div>
+        <div class="form-field">
+          <label for="save-notes">Catatan (opsional)</label>
+          <textarea id="save-notes" rows="2" maxlength="200" placeholder="Ringkasan cara kerja..."></textarea>
+        </div>
+        <div id="save-modal-error" class="alert-box alert-error" role="alert" hidden></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-save" class="control-btn">Batal</button>
+          <button type="submit" class="control-btn primary-btn">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script defer src="/js/mora-ui.js"></script>
+  <script defer src="/js/deck.js"></script>
+  <script defer src="/js/wokwi-parts.js"></script>
+  <script defer src="/js/code-editor.js"></script>
+  <script defer src="/js/workbench.js"></script>
+  <script defer src="/js/app.js"></script>
+</body>
+</html>

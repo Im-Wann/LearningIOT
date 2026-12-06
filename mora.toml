@@ -1,0 +1,5 @@
+[package]
+name = "belajariot"
+version = "0.1.0"
+entry = "src/main.mr"
+description = "Website belajar IoT dan simulator sirkuit ala Wokwi berbasis Mora untuk pemula"

@@ -1,0 +1,171 @@
+// Katalog komponen elektronika dasar: visual studio seragam dan foto asli Wikimedia Commons.
+
+schema ComponentSpec {
+    id: str
+    name: str
+    category: str
+    simple_role: str
+    analogy: str
+    pins_summary: str
+    voltage: str
+    image_ai: str
+    image_ai_label: str
+    image: str
+    credit: str
+}
+
+schema ComponentList {
+    count: i64
+    items: list[ComponentSpec]
+}
+
+fn all_components() -> list[ComponentSpec] {
+    var items: list[ComponentSpec] = []
+
+    items.push(ComponentSpec {
+        id: "esp32",
+        name: "ESP32 DevKit",
+        category: "Otak (Mikrokontroler)",
+        simple_role: "Komputer mini seukuran ibu jari yang membaca sensor, menjalankan kode, dan punya Wi-Fi bawaan.",
+        analogy: "Seperti otak kecil yang sudah dilengkapi antena Wi-Fi agar benda bisa mengirim data ke HP.",
+        pins_summary: "30 pin: 3V3, GND, dan pin GPIO (misal GPIO 2, 4, 5, 18, 19).",
+        voltage: "3.3V (daya masuk USB 5V)",
+        image_ai: "/assets/components-ai/esp32.svg",
+        image_ai_label: "Ilustrasi Studio",
+        image: "/assets/components/esp32.svg",
+        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "arduino-uno",
+        name: "Arduino Uno R3",
+        category: "Otak (Mikrokontroler)",
+        simple_role: "Papan belajar elektronika paling populer untuk latihan dasar tanpa Wi-Fi bawaan.",
+        analogy: "Seperti otak latihan yang kuat dan mudah dicolok kabel langsung untuk belajar menyalakan lampu atau motor.",
+        pins_summary: "Pin digital D0-D13, pin analog A0-A5, 5V, 3.3V, dan GND.",
+        voltage: "5V (daya masuk USB 5V)",
+        image_ai: "/assets/components-ai/arduino-uno.svg",
+        image_ai_label: "Recreate Studio (Gemini)",
+        image: "/assets/components/arduino-uno.svg",
+        credit: "Recreate Studio Gemini + Foto Asli Wikimedia Commons (CC BY 2.0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "breadboard",
+        name: "Breadboard",
+        category: "Papan Rakit",
+        simple_role: "Papan plastik berlubang untuk menyambung komponen tanpa perlu menyolder.",
+        analogy: "Seperti papan colokan sementara: tinggal tancap kaki komponen, lalu cabut lagi kalau salah.",
+        pins_summary: "Rel samping merah (+) dan biru (-) menyambung memanjang; 5 lubang tengah menyambung pendek per baris.",
+        voltage: "Pasif (hanya jalur logam)",
+        image_ai: "/assets/components-ai/breadboard.svg",
+        image_ai_label: "Ilustrasi Studio",
+        image: "/assets/components/breadboard.svg",
+        credit: "Ilustrasi Studio + Foto Asli Evan-Amos, Wikimedia Commons (CC0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "led",
+        name: "LED 5mm",
+        category: "Output (Cahaya)",
+        simple_role: "Lampu kecil yang menyala saat listrik mengalir dari kaki panjang (+) ke kaki pendek (-).",
+        analogy: "Seperti bohlam mini satu arah: jika kaki terbalik, lampu tidak akan menyala.",
+        pins_summary: "2 kaki: Anoda panjang (+) dan Katoda pendek (-).",
+        voltage: "2.0V - 3.3V (wajib pakai resistor)",
+        image_ai: "/assets/components-ai/led.svg",
+        image_ai_label: "Recreate Studio (Gemini)",
+        image: "/assets/components/led.svg",
+        credit: "Recreate Studio Gemini + Foto Asli Wikimedia Commons (CC BY-SA 3.0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "resistor",
+        name: "Resistor 220 Ohm",
+        category: "Pengaman Arus",
+        simple_role: "Penahan arus listrik agar LED tidak kelebihan daya lalu putus.",
+        analogy: "Seperti keran air yang memperkecil aliran supaya gelas kecil tidak meluap.",
+        pins_summary: "2 kaki bebas bolak-balik (tidak punya kutub + atau -).",
+        voltage: "Bekerja di semua tegangan rendah",
+        image_ai: "/assets/components-ai/resistor.svg",
+        image_ai_label: "Ilustrasi Studio",
+        image: "/assets/components/resistor.svg",
+        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 2.0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "button",
+        name: "Push Button (Tombol)",
+        category: "Input (Sentuhan)",
+        simple_role: "Sakelar tekan yang menyambungkan aliran listrik hanya selama tombol ditekan.",
+        analogy: "Seperti bel rumah: bunyi saat ditekan, berhenti saat jari dilepas.",
+        pins_summary: "4 kaki (2 pasang yang saling menyambung saat ditekan).",
+        voltage: "3.3V / 5V sinyal digital",
+        image_ai: "/assets/components-ai/button.svg",
+        image_ai_label: "Ilustrasi Studio",
+        image: "/assets/components/button.svg",
+        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 3.0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "hc-sr04",
+        name: "Sensor Jarak HC-SR04",
+        category: "Sensor (Input)",
+        simple_role: "Mengukur jarak benda di depannya memakai pantulan gelombang suara ultrasonik.",
+        analogy: "Seperti kelelawar: menembakkan suara tak terdengar lalu menghitung waktu pantulannya.",
+        pins_summary: "4 pin: VCC, TRIG (kirim), ECHO (terima), GND.",
+        voltage: "5V / logika 3.3V",
+        image_ai: "/assets/components-ai/hc-sr04.svg",
+        image_ai_label: "Ilustrasi Studio",
+        image: "/assets/components/hc-sr04.svg",
+        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 4.0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "dht22",
+        name: "Sensor Suhu DHT22",
+        category: "Sensor (Input)",
+        simple_role: "Membaca suhu udara (Celsius) dan kelembapan ruangan secara digital.",
+        analogy: "Seperti termometer digital yang langsung melapor angka suhu ke ESP32.",
+        pins_summary: "3 pin aktif: VCC (+), DATA (sinyal), GND (-).",
+        voltage: "3.3V - 5V",
+        image_ai: "/assets/components-ai/dht22.svg",
+        image_ai_label: "Ilustrasi Studio",
+        image: "/assets/components/dht22.svg",
+        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 4.0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "jumper",
+        name: "Kabel Jumper",
+        category: "Penghubung",
+        simple_role: "Kabel kecil berujung jarum untuk menghubungkan pin ESP32 ke breadboard dan komponen.",
+        analogy: "Seperti jembatan jalan raya yang dilalui listrik dari satu lubang ke lubang lain.",
+        pins_summary: "Ujung Male-Male, Male-Female, atau Female-Female.",
+        voltage: "Menghantarkan sinyal 3.3V / 5V",
+        image_ai: "/assets/components-ai/jumper.svg",
+        image_ai_label: "Recreate Studio (Gemini)",
+        image: "/assets/components/jumper.svg",
+        credit: "Recreate Studio Gemini + Foto Asli Wikimedia Commons (CC BY-SA 3.0)"
+    })
+
+    items.push(ComponentSpec {
+        id: "buzzer",
+        name: "Piezo Buzzer",
+        category: "Output (Suara)",
+        simple_role: "Komponen kecil yang mengeluarkan bunyi bip saat diberi sinyal listrik.",
+        analogy: "Seperti pengeras suara mini untuk alarm jarak atau peringatan suhu panas.",
+        pins_summary: "2 kaki: Positif (+) bertanda plus dan Negatif (-).",
+        voltage: "3.3V - 5V",
+        image_ai: "/assets/components-ai/buzzer.svg",
+        image_ai_label: "Ilustrasi Studio",
+        image: "/assets/components/buzzer.svg",
+        credit: "Ilustrasi Studio + Foto Asli Wikimedia Commons (CC BY-SA 3.0)"
+    })
+
+    return items
+}
+
+fn component_catalog() -> ComponentList {
+    let items = all_components()
+    return ComponentList { count: len(items), items: items }
+}

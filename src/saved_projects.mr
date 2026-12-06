@@ -1,0 +1,119 @@
+// Penyimpanan koleksi proyek pengguna secara persisten ke berkas JSON lokal (data/saved_projects.json).
+import "./projects.mr"
+
+schema SaveProjectInput {
+    title: str
+    author: str
+    notes: str
+    board: str
+    code: str
+    parts: list[StarterPart]
+    wires: list[StarterWire]
+}
+
+schema SavedProject {
+    id: str
+    title: str
+    author: str
+    notes: str
+    board: str
+    saved_at: str
+    parts: list[StarterPart]
+    wires: list[StarterWire]
+    code: str
+}
+
+schema SavedProjectList {
+    count: i64
+    projects: list[SavedProject]
+}
+
+fn load_saved_projects(store_path: str) -> list[SavedProject] {
+    if !fs.exists(store_path) {
+        return []
+    }
+    try {
+        let raw = fs.read(store_path)
+        if str.trim(raw) == "" {
+            return []
+        }
+        return json.parse(raw, list[SavedProject])
+    } catch _e {
+        return []
+    }
+}
+
+fn write_saved_projects(store_path: str, items: list[SavedProject]) -> Result[bool, str] {
+    try {
+        fs.mkdir("data")
+        fs.write(store_path, json.stringify(items))
+        return Ok(true)
+    } catch e {
+        return Err("Gagal menyimpan koleksi proyek: " + e.message)
+    }
+}
+
+fn save_user_project(store_path: str, input: SaveProjectInput) -> Result[SavedProject, str] {
+    let title = str.trim(input.title)
+    if title == "" {
+        return Err("Nama proyek tidak boleh kosong.")
+    }
+    if len(title) > 80 {
+        return Err("Nama proyek maksimal 80 karakter.")
+    }
+    var author = str.trim(input.author)
+    if author == "" {
+        author = "Pemula IoT"
+    }
+    let notes = str.trim(input.notes)
+    let board = str.trim(input.board)
+    var safe_board = board
+    if safe_board == "" {
+        safe_board = "ESP32"
+    }
+
+    var items = load_saved_projects(store_path)
+    let new_item = SavedProject {
+        id: "proj-" + crypto.random_hex(4),
+        title: title,
+        author: author,
+        notes: notes,
+        board: safe_board,
+        saved_at: time.now_iso(),
+        parts: input.parts,
+        wires: input.wires,
+        code: input.code
+    }
+
+    // Tempatkan proyek terbaru di urutan paling atas.
+    var next_items: list[SavedProject] = [new_item]
+    for old in items {
+        next_items.push(old)
+    }
+
+    match write_saved_projects(store_path, next_items) {
+        Ok(_ok) => {
+            return Ok(new_item)
+        }
+        Err(msg) => {
+            return Err(msg)
+        }
+    }
+}
+
+fn delete_user_project(store_path: str, target_id: str) -> Result[bool, str] {
+    let items = load_saved_projects(store_path)
+    var kept: list[SavedProject] = []
+    var found = false
+    for item in items {
+        if item.id == target_id {
+            found = true
+        } else {
+            kept.push(item)
+        }
+    }
+    if !found {
+        return Err("Proyek dengan ID tersebut tidak ditemukan.")
+    }
+    return write_saved_projects(store_path, kept)
+}

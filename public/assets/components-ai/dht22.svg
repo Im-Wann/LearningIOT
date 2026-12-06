@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <filter id="s" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#181614" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="480" height="360" fill="#F4F1EC"/>
+  <g filter="url(#s)">
+    <!-- 4 bottom leads -->
+    <rect x="200" y="256" width="8" height="44" rx="2" fill="#B0AAA0"/>
+    <rect x="224" y="256" width="8" height="44" rx="2" fill="#B0AAA0"/>
+    <rect x="248" y="256" width="8" height="44" rx="2" fill="#B0AAA0"/>
+    <rect x="272" y="256" width="8" height="44" rx="2" fill="#B0AAA0"/>
+    <!-- Top mounting tab -->
+    <path d="M214 96 L214 72 C214 64, 266 64, 266 72 L266 96 Z" fill="#FAF8F5" stroke="#CFC7BC" stroke-width="2"/>
+    <circle cx="240" cy="80" r="8" fill="#F4F1EC" stroke="#B6AEA2" stroke-width="1.5"/>
+    <!-- Main white housing -->
+    <rect x="174" y="94" width="132" height="164" rx="8" fill="#FAF8F5" stroke="#CFC7BC" stroke-width="2"/>
+    <!-- Sensor grille vents -->
+    <g fill="#524C45" opacity="0.72">
+      <rect x="194" y="120" width="24" height="14" rx="2"/><rect x="228" y="120" width="24" height="14" rx="2"/><rect x="262" y="120" width="24" height="14" rx="2"/>
+      <rect x="194" y="144" width="24" height="14" rx="2"/><rect x="228" y="144" width="24" height="14" rx="2"/><rect x="262" y="144" width="24" height="14" rx="2"/>
+      <rect x="194" y="168" width="24" height="14" rx="2"/><rect x="228" y="168" width="24" height="14" rx="2"/><rect x="262" y="168" width="24" height="14" rx="2"/>
+      <rect x="194" y="192" width="24" height="14" rx="2"/><rect x="228" y="192" width="24" height="14" rx="2"/><rect x="262" y="192" width="24" height="14" rx="2"/>
+    </g>
+    <text x="240" y="238" text-anchor="middle" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#524C45">DHT22 / AM2302</text>
+  </g>
+</svg>

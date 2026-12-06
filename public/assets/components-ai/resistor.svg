@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <filter id="s" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#181614" flood-opacity="0.16"/>
+    </filter>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DEC6A3"/>
+      <stop offset="55%" stop-color="#C8A981"/>
+      <stop offset="100%" stop-color="#A68760"/>
+    </linearGradient>
+    <linearGradient id="lead" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D9D5CE"/>
+      <stop offset="100%" stop-color="#8F8A82"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="#F4F1EC"/>
+  <g filter="url(#s)" transform="rotate(-14 240 180)">
+    <!-- Axial wire leads -->
+    <rect x="44" y="175" width="110" height="10" rx="5" fill="url(#lead)"/>
+    <rect x="326" y="175" width="110" height="10" rx="5" fill="url(#lead)"/>
+    <!-- Ceramic resistor body -->
+    <path d="M150 156 C150 144, 174 144, 184 152 L296 152 C306 144, 330 144, 330 156 L330 204 C330 216, 306 216, 296 208 L184 208 C174 216, 150 216, 150 204 Z" fill="url(#body)" stroke="#8F734F" stroke-width="1.5"/>
+    <!-- 220 Ohm bands: Red, Red, Brown, Gold -->
+    <rect x="176" y="149" width="16" height="62" fill="#B8291E"/>
+    <rect x="206" y="152" width="16" height="56" fill="#B8291E"/>
+    <rect x="236" y="152" width="16" height="56" fill="#6B3E26"/>
+    <rect x="284" y="150" width="14" height="60" fill="#C9A24B"/>
+  </g>
+</svg>

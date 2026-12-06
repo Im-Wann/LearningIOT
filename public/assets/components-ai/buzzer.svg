@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <filter id="s" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#181614" flood-opacity="0.18"/>
+    </filter>
+    <radialGradient id="topcap" cx="42%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#3B3734"/>
+      <stop offset="100%" stop-color="#1B1917"/>
+    </radialGradient>
+  </defs>
+  <rect width="480" height="360" fill="#F4F1EC"/>
+  <g filter="url(#s)">
+    <!-- 2 metal pins -->
+    <rect x="210" y="246" width="8" height="44" rx="3" fill="#B5AFA6"/>
+    <rect x="262" y="246" width="8" height="36" rx="3" fill="#B5AFA6"/>
+    <!-- Matte black cylindrical piezo body -->
+    <circle cx="240" cy="174" r="82" fill="url(#topcap)" stroke="#4A4540" stroke-width="2.5"/>
+    <circle cx="240" cy="174" r="64" fill="none" stroke="#36322E" stroke-width="1.5"/>
+    <!-- Center acoustic sound hole -->
+    <circle cx="240" cy="174" r="18" fill="#0F0E0D" stroke="#6B655E" stroke-width="2"/>
+    <circle cx="240" cy="174" r="8" fill="#B88A44" opacity="0.65"/>
+    <!-- Positive polarity mark -->
+    <text x="192" y="148" font-family="Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#DED9D0">+</text>
+  </g>
+</svg>

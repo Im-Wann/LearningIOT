@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "bash scripts/install-mora.sh",
+  "outputDirectory": "public",
+  "functions": {
+    "api/engine.js": { "includeFiles": "{src/**,runtime/mora}" }
+  },
+  "rewrites": [
+    { "source": "/api/:route(health|slides|components|projects|simulate)", "destination": "/api/engine?route=:route" }
+  ]
+}

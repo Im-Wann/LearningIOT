@@ -1,0 +1,142 @@
+// Pengujian otomatis mesin simulator ESP32 Kit lengkap dan koleksi proyek.
+import "../src/components.mr"
+import "../src/slides.mr"
+import "../src/projects.mr"
+import "../src/simulator.mr"
+import "../src/saved_projects.mr"
+
+fn base_req(board: str, code: str, parts: list[SimPart], wires: list[SimWire]) -> SimRequest {
+    var btns: map[str, bool] = {}
+    return SimRequest {
+        board: board,
+        code: code,
+        parts: parts,
+        wires: wires,
+        button_pressed: btns,
+        distance_cm: 30,
+        temp_c: 25,
+        humidity_pct: 55,
+        pot_value: 512,
+        pir_motion: false,
+        light_pct: 60
+    }
+}
+
+test "wired LED lights up cleanly through resistor" {
+    let req = base_req(
+        "ESP32",
+        "void setup() {\n  pinMode(2, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(2, HIGH);\n  delay(500);\n}",
+        [
+            SimPart { id: "res1", kind: "resistor", label: "Resistor 220", value: 220 },
+            SimPart { id: "led1", kind: "led", label: "LED 1", value: 0 }
+        ],
+        [
+            SimWire { from_pin: "esp:D2", to_pin: "res1:1" },
+            SimWire { from_pin: "res1:2", to_pin: "led1:A" },
+            SimWire { from_pin: "led1:C", to_pin: "esp:GND2" }
+        ]
+    )
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi LED dengan resistor harus sukses")
+    assert_eq(len(res.warnings), 0)
+    assert_eq(len(res.final_leds), 1)
+    assert_eq(res.final_leds[0], "led1")
+}
+
+test "unwired LED does not light up and warns beginner" {
+    let req = base_req(
+        "ESP32",
+        "void setup() {\n  pinMode(2, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(2, HIGH);\n  delay(500);\n}",
+        [SimPart { id: "led1", kind: "led", label: "LED 1", value: 0 }],
+        [SimWire { from_pin: "esp:D2", to_pin: "led1:A" }]
+    )
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi tetap berjalan")
+    assert_eq(len(res.final_leds), 0)
+    assert(len(res.warnings) >= 1, "harus memperingatkan kaki GND belum tersambung")
+}
+
+test "direct LED without resistor warns overcurrent" {
+    let req = base_req(
+        "ESP32",
+        "void setup() {\n  pinMode(2, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(2, HIGH);\n  delay(500);\n}",
+        [SimPart { id: "led1", kind: "led", label: "LED 1", value: 0 }],
+        [
+            SimWire { from_pin: "esp:D2", to_pin: "led1:A" },
+            SimWire { from_pin: "led1:C", to_pin: "esp:GND2" }
+        ]
+    )
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi berjalan")
+    assert_eq(len(res.final_leds), 1)
+    assert(len(res.warnings) >= 1, "harus memperingatkan LED tanpa resistor")
+}
+
+test "distance alarm returns buzzer frequency and activates wired buzzer" {
+    var req = base_req(
+        "ESP32",
+        "void setup() {\n  pinMode(2, OUTPUT);\n  pinMode(19, OUTPUT);\n}\nvoid loop() {\n  int jarak = readDistanceCm();\n  if (jarak < 20) {\n    digitalWrite(2, HIGH);\n    tone(19, 1400);\n  } else {\n    digitalWrite(2, LOW);\n    noTone(19);\n  }\n  delay(400);\n}",
+        [
+            SimPart { id: "res1", kind: "resistor", label: "R1", value: 220 },
+            SimPart { id: "led1", kind: "led", label: "LED Alarm", value: 0 },
+            SimPart { id: "bz1", kind: "buzzer", label: "Buzzer", value: 0 }
+        ],
+        [
+            SimWire { from_pin: "esp:D2", to_pin: "res1:1" },
+            SimWire { from_pin: "res1:2", to_pin: "led1:A" },
+            SimWire { from_pin: "led1:C", to_pin: "esp:GND2" },
+            SimWire { from_pin: "esp:D19", to_pin: "bz1:+" },
+            SimWire { from_pin: "bz1:-", to_pin: "esp:GND2" }
+        ]
+    )
+    req.distance_cm = 12
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi jarak dekat sukses")
+    assert_eq(len(res.final_buzzers), 1)
+    assert_eq(res.steps[len(res.steps) - 1].buzzer_freq, 1400)
+}
+
+test "smart door PIR, servoWrite, and oledPrint work together" {
+    var req = base_req(
+        "ESP32",
+        "void setup() {\n  oledPrint(\"Terkunci\");\n}\nvoid loop() {\n  int gerak = readMotion();\n  if (gerak == HIGH) {\n    oledPrint(\"Terbuka\");\n    servoWrite(5, 90);\n  } else {\n    servoWrite(5, 0);\n  }\n  delay(300);\n}",
+        [
+            SimPart { id: "pir1", kind: "pir", label: "PIR", value: 0 },
+            SimPart { id: "srv1", kind: "servo", label: "Servo", value: 0 },
+            SimPart { id: "oled1", kind: "oled", label: "OLED", value: 0 }
+        ],
+        [
+            SimWire { from_pin: "esp:D18", to_pin: "pir1:OUT" },
+            SimWire { from_pin: "esp:D5", to_pin: "srv1:SIG" }
+        ]
+    )
+    req.pir_motion = true
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi smart door harus sukses")
+    assert_eq(res.final_servo_angle, 90)
+    assert_eq(res.final_oled_text, "Terbuka")
+}
+
+test "save, load, and delete user project roundtrip" {
+    let test_store = "data/test_saved_projects.json"
+    if fs.exists(test_store) {
+        fs.remove(test_store)
+    }
+    let saved = save_user_project(test_store, SaveProjectInput {
+        title: "Pintu Otomatis ESP32-S3",
+        author: "Budi",
+        notes: "Uji kit lengkap",
+        board: "ESP32-S3",
+        code: "void setup() { pinMode(2, OUTPUT); }\nvoid loop() { digitalWrite(2, HIGH); delay(400); }",
+        parts: [StarterPart { id: "led1", kind: "led", label: "LED 1", x: 400, y: 120, color: "red" }],
+        wires: [StarterWire { from_pin: "esp32s3:D2", to_pin: "led1:A", color: "signal" }]
+    })
+    assert(saved.is_ok(), "simpan proyek harus sukses")
+    let loaded = load_saved_projects(test_store)
+    assert_eq(len(loaded), 1)
+    let del = delete_user_project(test_store, loaded[0].id)
+    assert(del.is_ok(), "hapus proyek harus sukses")
+    if fs.exists(test_store) {
+        fs.remove(test_store)
+    }
+}

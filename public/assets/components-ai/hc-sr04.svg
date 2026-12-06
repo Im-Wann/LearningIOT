@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <filter id="s" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#181614" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E4E0D9"/>
+      <stop offset="100%" stop-color="#9A948B"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="#F4F1EC"/>
+  <g filter="url(#s)">
+    <!-- 4 Header pins bottom -->
+    <rect x="208" y="246" width="8" height="36" rx="2" fill="#B5AFA6"/>
+    <rect x="226" y="246" width="8" height="36" rx="2" fill="#B5AFA6"/>
+    <rect x="244" y="246" width="8" height="36" rx="2" fill="#B5AFA6"/>
+    <rect x="262" y="246" width="8" height="36" rx="2" fill="#B5AFA6"/>
+    <!-- Muted slate PCB -->
+    <rect x="86" y="102" width="308" height="146" rx="10" fill="#2F4554" stroke="#456073" stroke-width="2"/>
+    <!-- Mounting holes -->
+    <circle cx="102" cy="118" r="6" fill="#F4F1EC"/>
+    <circle cx="378" cy="118" r="6" fill="#F4F1EC"/>
+    <circle cx="102" cy="232" r="6" fill="#F4F1EC"/>
+    <circle cx="378" cy="232" r="6" fill="#F4F1EC"/>
+    <!-- Quartz crystal top center -->
+    <rect x="214" y="114" width="52" height="18" rx="9" fill="url(#ring)" stroke="#6F6A63" stroke-width="1.2"/>
+    <!-- Two ultrasonic transducers -->
+    <circle cx="164" cy="176" r="52" fill="url(#ring)" stroke="#6E6961" stroke-width="2"/>
+    <circle cx="164" cy="176" r="40" fill="#3B3835" stroke="#858078" stroke-width="2"/>
+    <circle cx="164" cy="176" r="14" fill="#635E58"/>
+    <circle cx="316" cy="176" r="52" fill="url(#ring)" stroke="#6E6961" stroke-width="2"/>
+    <circle cx="316" cy="176" r="40" fill="#3B3835" stroke="#858078" stroke-width="2"/>
+    <circle cx="316" cy="176" r="14" fill="#635E58"/>
+    <!-- Labels -->
+    <text x="240" y="238" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#E6E1D9">VCC  TRIG  ECHO  GND</text>
+  </g>
+</svg>

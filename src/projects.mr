@@ -1,0 +1,217 @@
+// Proyek starter ala Wokwi dengan daftar komponen berkoordinat (x, y) dan kabel pin-ke-pin nyata.
+
+schema StarterPart {
+    id: str
+    kind: str
+    label: str
+    x: i64
+    y: i64
+    color: str
+}
+
+schema StarterWire {
+    from_pin: str
+    to_pin: str
+    color: str
+}
+
+schema CodeHint {
+    line: i64
+    meaning: str
+}
+
+schema ProjectTemplate {
+    id: str
+    title: str
+    level: str
+    board: str
+    summary: str
+    parts: list[StarterPart]
+    wires: list[StarterWire]
+    code: str
+    hints: list[CodeHint]
+}
+
+schema ProjectList {
+    count: i64
+    projects: list[ProjectTemplate]
+}
+
+fn starter_projects() -> ProjectList {
+    var list_out: list[ProjectTemplate] = []
+
+    list_out.push(ProjectTemplate {
+        id: "blink",
+        title: "1. Lampu Kedip",
+        level: "Dasar",
+        board: "ESP32",
+        summary: "Sambungkan pin D2 ke Resistor 220 Ohm lalu LED dan pulang ke GND.",
+        parts: [
+            StarterPart { id: "res1", kind: "resistor", label: "Resistor 220", x: 280, y: 292, color: "standard" },
+            StarterPart { id: "led1", kind: "led", label: "LED 1", x: 430, y: 210, color: "red" }
+        ],
+        wires: [
+            StarterWire { from_pin: "esp:D2", to_pin: "res1:1", color: "signal" },
+            StarterWire { from_pin: "res1:2", to_pin: "led1:A", color: "signal" },
+            StarterWire { from_pin: "led1:C", to_pin: "esp:GND3", color: "ground" }
+        ],
+        code: "void setup() {\n  Serial.begin(115200);\n  pinMode(2, OUTPUT);\n  Serial.println(\"ESP32 siap menyalakan LED!\");\n}\n\nvoid loop() {\n  digitalWrite(2, HIGH);\n  Serial.println(\"LED 1 MENYALA\");\n  delay(800);\n  digitalWrite(2, LOW);\n  Serial.println(\"LED 1 PADAM\");\n  delay(800);\n}",
+        hints: [
+            CodeHint { line: 3, meaning: "Atur pin D2 sebagai OUTPUT agar bisa mengalirkan listrik 3.3V." },
+            CodeHint { line: 8, meaning: "Kirim HIGH ke D2: listrik lewat Resistor 220 Ohm lalu menyalakan LED 1." },
+            CodeHint { line: 11, meaning: "Kirim LOW ke D2 agar LED 1 padam." }
+        ]
+    })
+
+    list_out.push(ProjectTemplate {
+        id: "multi-led",
+        title: "2. Dua LED Bergantian",
+        level: "Dasar",
+        board: "ESP32",
+        summary: "Dua LED dipasang ke pin D2 dan D4 dengan resistor masing-masing, berkedip bergantian.",
+        parts: [
+            StarterPart { id: "res1", kind: "resistor", label: "Resistor 1", x: 280, y: 292, color: "standard" },
+            StarterPart { id: "led1", kind: "led", label: "LED Merah", x: 435, y: 210, color: "red" },
+            StarterPart { id: "res2", kind: "resistor", label: "Resistor 2", x: 280, y: 132, color: "standard" },
+            StarterPart { id: "led2", kind: "led", label: "LED Kuning", x: 435, y: 52, color: "amber" }
+        ],
+        wires: [
+            StarterWire { from_pin: "esp:D2", to_pin: "res1:1", color: "signal" },
+            StarterWire { from_pin: "res1:2", to_pin: "led1:A", color: "signal" },
+            StarterWire { from_pin: "led1:C", to_pin: "esp:GND3", color: "ground" },
+            StarterWire { from_pin: "esp:D4", to_pin: "res2:1", color: "signal" },
+            StarterWire { from_pin: "res2:2", to_pin: "led2:A", color: "signal" },
+            StarterWire { from_pin: "led2:C", to_pin: "esp:GND2", color: "ground" }
+        ],
+        code: "void setup() {\n  Serial.begin(115200);\n  pinMode(2, OUTPUT);\n  pinMode(4, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(2, HIGH);\n  digitalWrite(4, LOW);\n  Serial.println(\"LED Merah NYALA, LED Kuning PADAM\");\n  delay(700);\n  digitalWrite(2, LOW);\n  digitalWrite(4, HIGH);\n  Serial.println(\"LED Merah PADAM, LED Kuning NYALA\");\n  delay(700);\n}",
+        hints: [
+            CodeHint { line: 3, meaning: "Pin D2 dan D4 sama-sama diatur menjadi OUTPUT." },
+            CodeHint { line: 8, meaning: "Nyalakan LED Merah di D2 sambil mematikan LED Kuning di D4." },
+            CodeHint { line: 12, meaning: "Tukar keadaan: LED Kuning menyala, LED Merah padam." }
+        ]
+    })
+
+    list_out.push(ProjectTemplate {
+        id: "button-led",
+        title: "3. Sakelar Tombol",
+        level: "Dasar",
+        board: "ESP32",
+        summary: "Klik langsung tombol fisik di kanvas untuk menyalakan LED lewat pin D4 dan D2.",
+        parts: [
+            StarterPart { id: "btn1", kind: "button", label: "Tombol 1", x: 350, y: 255, color: "standard" },
+            StarterPart { id: "res1", kind: "resistor", label: "Resistor 220", x: 355, y: 120, color: "standard" },
+            StarterPart { id: "led1", kind: "led", label: "LED 1", x: 485, y: 92, color: "red" }
+        ],
+        wires: [
+            StarterWire { from_pin: "esp:D4", to_pin: "btn1:1", color: "input" },
+            StarterWire { from_pin: "btn1:2", to_pin: "esp:3V3", color: "power" },
+            StarterWire { from_pin: "esp:D2", to_pin: "res1:1", color: "signal" },
+            StarterWire { from_pin: "res1:2", to_pin: "led1:A", color: "signal" },
+            StarterWire { from_pin: "led1:C", to_pin: "esp:GND2", color: "ground" }
+        ],
+        code: "void setup() {\n  Serial.begin(115200);\n  pinMode(4, INPUT);\n  pinMode(2, OUTPUT);\n  Serial.println(\"Klik tombol di kanvas lalu jalankan!\");\n}\n\nvoid loop() {\n  int tombol = digitalRead(4);\n  if (tombol == HIGH) {\n    digitalWrite(2, HIGH);\n    Serial.println(\"Tombol DITEKAN -> LED NYALA\");\n  } else {\n    digitalWrite(2, LOW);\n    Serial.println(\"Tombol DILEPAS -> LED PADAM\");\n  }\n  delay(500);\n}",
+        hints: [
+            CodeHint { line: 3, meaning: "Pin D4 membaca sinyal dari tombol tekan." },
+            CodeHint { line: 9, meaning: "Membaca apakah tombol di kanvas sedang ditekan (HIGH) atau dilepas (LOW)." }
+        ]
+    })
+
+    list_out.push(ProjectTemplate {
+        id: "distance-alarm",
+        title: "4. Alarm Jarak HC-SR04",
+        level: "Menengah",
+        board: "ESP32",
+        summary: "Sensor HC-SR04 mengukur jarak. Jika kurang dari 20 cm, Buzzer di D19 dan LED di D2 aktif.",
+        parts: [
+            StarterPart { id: "sr1", kind: "hc-sr04", label: "HC-SR04", x: 365, y: 245, color: "standard" },
+            StarterPart { id: "bz1", kind: "buzzer", label: "Buzzer", x: 505, y: 215, color: "standard" },
+            StarterPart { id: "res1", kind: "resistor", label: "Resistor 220", x: 355, y: 105, color: "standard" },
+            StarterPart { id: "led1", kind: "led", label: "LED Alarm", x: 495, y: 78, color: "red" }
+        ],
+        wires: [
+            StarterWire { from_pin: "esp:D5", to_pin: "sr1:TRIG", color: "input" },
+            StarterWire { from_pin: "esp:D18", to_pin: "sr1:ECHO", color: "input" },
+            StarterWire { from_pin: "esp:D19", to_pin: "bz1:+", color: "signal" },
+            StarterWire { from_pin: "bz1:-", to_pin: "esp:GND2", color: "ground" },
+            StarterWire { from_pin: "esp:D2", to_pin: "res1:1", color: "signal" },
+            StarterWire { from_pin: "res1:2", to_pin: "led1:A", color: "signal" },
+            StarterWire { from_pin: "led1:C", to_pin: "esp:GND2", color: "ground" }
+        ],
+        code: "void setup() {\n  Serial.begin(115200);\n  pinMode(2, OUTPUT);\n  pinMode(19, OUTPUT);\n}\n\nvoid loop() {\n  int jarak = readDistanceCm();\n  if (jarak < 20) {\n    digitalWrite(2, HIGH);\n    tone(19, 1000);\n    Serial.println(\"AWAS! Benda dekat (< 20 cm)\");\n  } else {\n    digitalWrite(2, LOW);\n    noTone(19);\n    Serial.println(\"Jarak aman.\");\n  }\n  delay(600);\n}",
+        hints: [
+            CodeHint { line: 8, meaning: "Mengambil jarak dari slider sensor HC-SR04." },
+            CodeHint { line: 11, meaning: "Membunyikan Piezo Buzzer pada pin D19." }
+        ]
+    })
+
+    list_out.push(ProjectTemplate {
+        id: "temp-monitor",
+        title: "5. Pantau Suhu DHT22",
+        level: "Menengah",
+        board: "ESP32",
+        summary: "Sensor DHT22 membaca suhu ruangan. Jika di atas 30 C, LED peringatan menyala.",
+        parts: [
+            StarterPart { id: "dht1", kind: "dht22", label: "DHT22", x: 375, y: 240, color: "standard" },
+            StarterPart { id: "res1", kind: "resistor", label: "Resistor 220", x: 355, y: 110, color: "standard" },
+            StarterPart { id: "led1", kind: "led", label: "LED Panas", x: 485, y: 84, color: "red" }
+        ],
+        wires: [
+            StarterWire { from_pin: "esp:D15", to_pin: "dht1:DATA", color: "input" },
+            StarterWire { from_pin: "dht1:GND", to_pin: "esp:GND2", color: "ground" },
+            StarterWire { from_pin: "esp:D2", to_pin: "res1:1", color: "signal" },
+            StarterWire { from_pin: "res1:2", to_pin: "led1:A", color: "signal" },
+            StarterWire { from_pin: "led1:C", to_pin: "esp:GND2", color: "ground" }
+        ],
+        code: "void setup() {\n  Serial.begin(115200);\n  pinMode(2, OUTPUT);\n  Serial.println(\"DHT22 siap memantau suhu.\");\n}\n\nvoid loop() {\n  int suhu = readTempC();\n  if (suhu > 30) {\n    digitalWrite(2, HIGH);\n    Serial.println(\"Peringatan: Suhu panas (> 30 C)\");\n  } else {\n    digitalWrite(2, LOW);\n    Serial.println(\"Suhu normal.\");\n  }\n  delay(700);\n}",
+        hints: [
+            CodeHint { line: 8, meaning: "Membaca angka suhu dari sensor DHT22." },
+            CodeHint { line: 9, meaning: "Jika suhu > 30 C, nyalakan LED peringatan di pin D2." }
+        ]
+    })
+
+    list_out.push(ProjectTemplate {
+        id: "smart-door",
+        title: "6. Pintu Otomatis (PIR + Servo + OLED)",
+        level: "Menengah",
+        board: "ESP32",
+        summary: "Saat sensor PIR mendeteksi gerakan, Servo membuka 90 derajat, OLED menampilkan status, dan Buzzer berbunyi singkat.",
+        parts: [
+            StarterPart { id: "pir1", kind: "pir", label: "Sensor PIR", x: 280, y: 245, color: "standard" },
+            StarterPart { id: "srv1", kind: "servo", label: "Servo SG90", x: 445, y: 230, color: "standard" },
+            StarterPart { id: "oled1", kind: "oled", label: "OLED 0.96", x: 285, y: 42, color: "standard" },
+            StarterPart { id: "bz1", kind: "buzzer", label: "Buzzer", x: 470, y: 74, color: "standard" }
+        ],
+        wires: [
+            StarterWire { from_pin: "esp:D18", to_pin: "pir1:OUT", color: "input" },
+            StarterWire { from_pin: "pir1:GND", to_pin: "esp:GND3", color: "ground" },
+            StarterWire { from_pin: "esp:D19", to_pin: "bz1:+", color: "signal" },
+            StarterWire { from_pin: "bz1:-", to_pin: "esp:GND3", color: "ground" },
+            StarterWire { from_pin: "esp:D21", to_pin: "oled1:SDA", color: "input" },
+            StarterWire { from_pin: "esp:D22", to_pin: "oled1:SCL", color: "input" },
+            StarterWire { from_pin: "esp:D5", to_pin: "srv1:SIG", color: "signal" }
+        ],
+        code: "void setup() {\n  Serial.begin(115200);\n  pinMode(19, OUTPUT);\n  oledPrint(\"Pintu Terkunci\");\n}\n\nvoid loop() {\n  int gerak = readMotion();\n  if (gerak == HIGH) {\n    oledPrint(\"Pintu TERBUKA\");\n    servoWrite(5, 90);\n    tone(19, 1400);\n    delay(400);\n    noTone(19);\n  } else {\n    oledPrint(\"Pintu Terkunci\");\n    servoWrite(5, 0);\n    noTone(19);\n  }\n  delay(500);\n}",
+        hints: [
+            CodeHint { line: 8, meaning: "Membaca apakah sensor PIR mendeteksi gerakan di depan pintu." },
+            CodeHint { line: 10, meaning: "Menampilkan teks status langsung di layar OLED mini." },
+            CodeHint { line: 11, meaning: "Memutar lengan Servo SG90 ke sudut 90 derajat untuk membuka pintu." },
+            CodeHint { line: 12, meaning: "Membunyikan buzzer 1400 Hz sebagai tanda pintu terbuka." }
+        ]
+    })
+
+    list_out.push(ProjectTemplate {
+        id: "blank",
+        title: "7. Kanvas Kosong (Rakit Sendiri)",
+        level: "Bebas",
+        board: "ESP32",
+        summary: "Tarik komponen dari rak ESP32 Kit di bawah lalu lepas di kanvas, sambungkan pin, dan jalankan.",
+        parts: [],
+        wires: [],
+        code: "void setup() {\n  Serial.begin(115200);\n  pinMode(2, OUTPUT);\n  Serial.println(\"Tarik komponen dari ESP32 Kit lalu sambungkan ke pin D2 & GND.\");\n}\n\nvoid loop() {\n  digitalWrite(2, HIGH);\n  delay(600);\n  digitalWrite(2, LOW);\n  delay(600);\n}",
+        hints: [
+            CodeHint { line: 3, meaning: "Tarik LED & Resistor dari rak ESP32 Kit ke kanvas, lalu klik Auto-Kabel atau klik pin secara manual." }
+        ]
+    })
+
+    return ProjectList { count: len(list_out), projects: list_out }
+}

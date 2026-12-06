@@ -1,0 +1,5 @@
+node_modules/
+.vercel/
+runtime/
+data/saved_projects.json
+.env*

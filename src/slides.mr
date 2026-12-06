@@ -1,0 +1,221 @@
+// Kurikulum dasar IoT: 40% teori ringkas, 60% praktik interaktif langsung (6 langkah).
+
+schema SlideCallout {
+    label: str
+    detail: str
+}
+
+schema Slide {
+    id: str
+    number: i64
+    chapter: str
+    title: str
+    subtitle: str
+    animation_type: str
+    image_primary_ai: str
+    image_primary: str
+    image_primary_name: str
+    image_secondary_ai: str
+    image_secondary: str
+    image_secondary_name: str
+    image_alt: str
+    takeaway: str
+    callouts: list[SlideCallout]
+}
+
+schema SlideDeck {
+    total: i64
+    slides: list[Slide]
+}
+
+fn build_slides() -> SlideDeck {
+    var slides: list[Slide] = []
+
+    slides.push(Slide {
+        id: "apa-itu-iot",
+        number: 1,
+        chapter: "Langkah 1 / 6 · Dasar IoT",
+        title: "Apa itu IoT, Gunanya, & Cara Pakainya",
+        subtitle: "IoT (Internet of Things) menghubungkan benda fisik ke sensor, otak kecil (ESP32), dan internet agar bekerja otomatis.",
+        animation_type: "iot-home-lab",
+        image_primary_ai: "/assets/components-ai/esp32.svg",
+        image_primary: "/assets/components/esp32.svg",
+        image_primary_name: "ESP32",
+        image_secondary_ai: "/assets/components-ai/dht22.svg",
+        image_secondary: "/assets/components/dht22.svg",
+        image_secondary_name: "DHT22",
+        image_alt: "ESP32 dan sensor suhu DHT22",
+        takeaway: "Alur IoT selalu sama: Sensor baca kondisi -> ESP32 cek aturan kode -> Alat bertindak otomatis.",
+        callouts: [
+            SlideCallout {
+                label: "Pengertian",
+                detail: "Benda sehari-hari (lampu, kipas, pintu) yang diberi sensor dan chip Wi-Fi agar peka terhadap lingkungan."
+            },
+            SlideCallout {
+                label: "Gunanya",
+                detail: "Pantau suhu atau keamanan dari HP, hemat listrik/air, dan otomatisasi kerja rutin tanpa dicek manual."
+            },
+            SlideCallout {
+                label: "Cara Pakai",
+                detail: "1. Colok sensor ke ESP32  2. Tulis aturan kode  3. Jalankan dan lihat alat bereaksi."
+            }
+        ]
+    })
+
+    slides.push(Slide {
+        id: "hardware-software",
+        number: 2,
+        chapter: "Langkah 2 / 6 · Hardware + Software",
+        title: "Inti IoT: Gabungan Hardware & Software",
+        subtitle: "IoT bukan cuma merakit kabel atau cuma ngoding, tetapi menyatukan fisik alat (hardware) dengan logika program (software).",
+        animation_type: "hw-sw-lab",
+        image_primary_ai: "/assets/components-ai/button.svg",
+        image_primary: "/assets/components/button.svg",
+        image_primary_name: "Tombol",
+        image_secondary_ai: "/assets/components-ai/buzzer.svg",
+        image_secondary: "/assets/components/buzzer.svg",
+        image_secondary_name: "Buzzer",
+        image_alt: "Tombol input dan buzzer output",
+        takeaway: "Hardware tanpa software adalah benda mati; software tanpa hardware tidak bisa menyentuh dunia nyata.",
+        callouts: [
+            SlideCallout {
+                label: "Hardware (Fisik)",
+                detail: "Papan ESP32, tombol, sensor suhu/jarak, lampu LED, buzzer, dan motor servo."
+            },
+            SlideCallout {
+                label: "Software (Kode)",
+                detail: "Perintah logika di dalam chip yang menentukan kapan alat harus menyala atau diam."
+            },
+            SlideCallout {
+                label: "Kombinasi Nyata",
+                detail: "Ubah 1 baris kode saja, perilaku hardware yang sama langsung berubah total."
+            }
+        ]
+    })
+
+    slides.push(Slide {
+        id: "bahasa-iot",
+        number: 3,
+        chapter: "Langkah 3 / 6 · Bahasa Pemrograman",
+        title: "Bahasa Pemrograman untuk IoT",
+        subtitle: "Bahasa paling umum untuk ESP32 adalah C++ (Arduino) dan MicroPython. Coba bandingkan dan jalankan langsung di kanan.",
+        animation_type: "lang-lab",
+        image_primary_ai: "/assets/components-ai/esp32.svg",
+        image_primary: "/assets/components/esp32.svg",
+        image_primary_name: "ESP32",
+        image_secondary_ai: "/assets/components-ai/led.svg",
+        image_secondary: "/assets/components/led.svg",
+        image_secondary_name: "LED 5mm",
+        image_alt: "ESP32 dan LED untuk praktik kode",
+        takeaway: "Mulai dari C++ gaya Arduino: sintaksnya sederhana (setup + loop) dan langsung dipakai di Simulator ini.",
+        callouts: [
+            SlideCallout {
+                label: "C / C++ (Arduino & ESP-IDF)",
+                detail: "Paling populer dan cepat. Mengontrol pin langsung lewat pinMode, digitalWrite, dan delay."
+            },
+            SlideCallout {
+                label: "MicroPython",
+                detail: "Sintaks ringkas mirip Python biasa, cocok untuk latihan cepat dan prototipe ringan."
+            },
+            SlideCallout {
+                label: "Mora (Mesin BelajarIOT)",
+                detail: "Menjalankan server lokal dan menghitung jalur listrik serta simulasi sirkuit di aplikasi ini."
+            }
+        ]
+    })
+
+    slides.push(Slide {
+        id: "kenalan-esp32",
+        number: 4,
+        chapter: "Langkah 4 / 6 · Papan ESP32",
+        title: "Kenalan dengan Papan ESP32",
+        subtitle: "ESP32 adalah komputer mungil tanpa layar dengan Wi-Fi dan Bluetooth bawaan. Klik bagian papan di kanan untuk mengeceknya.",
+        animation_type: "esp32-explorer",
+        image_primary_ai: "/assets/components-ai/esp32.svg",
+        image_primary: "/assets/components/esp32.svg",
+        image_primary_name: "ESP32 DevKit",
+        image_secondary_ai: "/assets/components-ai/arduino-uno.svg",
+        image_secondary: "/assets/components/arduino-uno.svg",
+        image_secondary_name: "Arduino Uno R3",
+        image_alt: "Papan ESP32 DevKit",
+        takeaway: "Dibanding Arduino Uno, ESP32 lebih cepat dan sudah punya Wi-Fi + Bluetooth bawaan tanpa modul tambahan.",
+        callouts: [
+            SlideCallout {
+                label: "Chip & Wi-Fi",
+                detail: "Prosesor tempat kode berjalan ditambah antena tembaga untuk koneksi internet."
+            },
+            SlideCallout {
+                label: "Pin GPIO",
+                detail: "Deretan kaki emas tempat kabel disambung ke LED, tombol, buzzer, dan sensor."
+            },
+            SlideCallout {
+                label: "Port USB",
+                detail: "Colokan ke laptop untuk mengisi kode program sekaligus memberi daya listrik."
+            }
+        ]
+    })
+
+    slides.push(Slide {
+        id: "rangkaian-pertama",
+        number: 5,
+        chapter: "Langkah 5 / 6 · Rangkaian Dasar",
+        title: "Praktik Sirkuit Pertama: LED + Resistor",
+        subtitle: "Listrik mengalir melingkar dari Pin D2 (+), melewati Resistor pengaman, menyalakan LED, lalu pulang ke GND (-).",
+        animation_type: "circuit-lab",
+        image_primary_ai: "/assets/components-ai/led.svg",
+        image_primary: "/assets/components/led.svg",
+        image_primary_name: "LED 5mm",
+        image_secondary_ai: "/assets/components-ai/resistor.svg",
+        image_secondary: "/assets/components/resistor.svg",
+        image_secondary_name: "Resistor 220 Ohm",
+        image_alt: "LED 5mm dan Resistor 220 Ohm",
+        takeaway: "Selalu pasang Resistor 220 Ohm seri dengan LED agar arus aman (~14 mA) dan lampu tidak putus.",
+        callouts: [
+            SlideCallout {
+                label: "Pin D2 (+3.3V)",
+                detail: "Sumber tegangan saat kode menjalankan digitalWrite(2, HIGH)."
+            },
+            SlideCallout {
+                label: "Resistor 220 Ohm",
+                detail: "Penahan arus agar listrik yang masuk ke LED tidak berlebihan."
+            },
+            SlideCallout {
+                label: "GND (-)",
+                detail: "Jalur pulang listrik. Tanpa tersambung ke GND, arus berhenti dan LED padam."
+            }
+        ]
+    })
+
+    slides.push(Slide {
+        id: "mulai-praktik",
+        number: 6,
+        chapter: "Langkah 6 / 6 · Langsung Praktik",
+        title: "Saatnya Rakit Sendiri di Simulator",
+        subtitle: "Pilih satu proyek siap pakai di sebelah kanan, ubah kodenya, geser sensornya, lalu tekan Jalankan.",
+        animation_type: "practice-hub",
+        image_primary_ai: "/assets/components-ai/hc-sr04.svg",
+        image_primary: "/assets/components/hc-sr04.svg",
+        image_primary_name: "HC-SR04",
+        image_secondary_ai: "/assets/components-ai/dht22.svg",
+        image_secondary: "/assets/components/dht22.svg",
+        image_secondary_name: "DHT22",
+        image_alt: "Sensor HC-SR04 dan DHT22",
+        takeaway: "Semua proyek bisa dimodifikasi bebas: tambah komponen dari + Kit ESP32, geser pakai Panah, dan tekan R untuk putar.",
+        callouts: [
+            SlideCallout {
+                label: "1. Tambah Alat",
+                detail: "Klik tombol + Kit ESP32 di kanan kanvas, lalu klik atau tarik komponen."
+            },
+            SlideCallout {
+                label: "2. Pasang Kabel",
+                detail: "Klik 2 pin kuning untuk tarik kabel manual, atau klik Auto-Kabel."
+            },
+            SlideCallout {
+                label: "3. Jalankan",
+                detail: "Tekan Jalankan untuk melihat lampu, suara buzzer, servo, dan Serial Monitor."
+            }
+        ]
+    })
+
+    return SlideDeck { total: len(slides), slides: slides }
+}

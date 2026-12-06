@@ -1,0 +1,1061 @@
+// Mesin simulator sirkuit ESP32 Kit lengkap berbasis Mora murni dengan pelacakan kabel nyata.
+
+schema SimPart {
+    id: str
+    kind: str
+    label: str
+    value: i64
+}
+
+schema SimWire {
+    from_pin: str
+    to_pin: str
+}
+
+schema SimRequest {
+    board: str
+    code: str
+    parts: list[SimPart]
+    wires: list[SimWire]
+    button_pressed: map[str, bool]
+    distance_cm: i64
+    temp_c: i64
+    humidity_pct: i64
+    pot_value: i64
+    pir_motion: bool
+    light_pct: i64
+}
+
+schema SimStep {
+    step_index: i64
+    phase: str
+    line_number: i64
+    line_text: str
+    explanation: str
+    pin_states: map[str, bool]
+    lit_leds: list[str]
+    active_buzzers: list[str]
+    buzzer_freq: i64
+    active_relays: list[str]
+    servo_angle: i64
+    oled_text: str
+    delay_ms: i64
+    serial_line: str
+    current_ma: i64
+}
+
+schema SimResult {
+    ok: bool
+    engine: str
+    error: str
+    warnings: list[str]
+    final_pins: map[str, bool]
+    final_leds: list[str]
+    final_buzzers: list[str]
+    final_relays: list[str]
+    final_servo_angle: i64
+    final_oled_text: str
+    total_duration_ms: i64
+    steps: list[SimStep]
+}
+
+fn extract_between(text: str, start_tok: str, end_tok: str) -> str {
+    let parts = str.split(text, start_tok)
+    if len(parts) < 2 {
+        return ""
+    }
+    let after = parts[1]
+    let tail = str.split(after, end_tok)
+    if len(tail) < 1 {
+        return ""
+    }
+    return str.trim(tail[0])
+}
+
+fn parse_int_safe(raw: str, fallback: i64) -> i64 {
+    let cleaned = str.trim(raw)
+    if cleaned == "" {
+        return fallback
+    }
+    try {
+        return int(cleaned)
+    } catch _e {
+        return fallback
+    }
+}
+
+fn normalize_gpio(raw: str) -> str {
+    var s = str.upper(str.trim(raw))
+    s = str.replace(s, "GPIO", "")
+    if str.starts_with(s, "D") && len(s) > 1 {
+        s = str.slice(s, 1, len(s))
+    }
+    return str.trim(s)
+}
+
+fn is_ground_pin(pin_id: str) -> bool {
+    let u = str.upper(pin_id)
+    return str.ends_with(u, ":GND") || str.ends_with(u, ":GND1") || str.ends_with(u, ":GND2") || str.ends_with(u, ":GND3")
+}
+
+fn is_power_pin(pin_id: str) -> bool {
+    let u = str.upper(pin_id)
+    return str.ends_with(u, ":3V3") || str.ends_with(u, ":5V") || str.ends_with(u, ":VIN")
+}
+
+fn board_gpio_from_pin(pin_id: str) -> str {
+    let parts = str.split(pin_id, ":")
+    if len(parts) < 2 {
+        return ""
+    }
+    let pref = parts[0]
+    if pref != "board" && pref != "esp" && pref != "esp32s2" && pref != "esp32s3" && pref != "esp32c3" && pref != "esp32c6" && pref != "esp32h2" && pref != "uno" {
+        return ""
+    }
+    let p = str.upper(parts[1])
+    if p == "GND" || p == "GND1" || p == "GND2" || p == "GND3" || p == "3V3" || p == "5V" || p == "VIN" || p == "EN" || p == "RST" {
+        return ""
+    }
+    return normalize_gpio(p)
+}
+
+fn neighbors_of(pin_id: str, wires: list[SimWire]) -> list[str] {
+    var out: list[str] = []
+    for w in wires {
+        if w.from_pin == pin_id {
+            out.push(w.to_pin)
+        } else if w.to_pin == pin_id {
+            out.push(w.from_pin)
+        }
+    }
+    return out
+}
+
+fn reaches_ground(start_pin: str, wires: list[SimWire], parts: list[SimPart]) -> bool {
+    let direct = neighbors_of(start_pin, wires)
+    for n in direct {
+        if is_ground_pin(n) {
+            return true
+        }
+        let segs = str.split(n, ":")
+        if len(segs) == 2 {
+            let pid = segs[0]
+            var is_res = false
+            for p in parts {
+                if p.id == pid && p.kind == "resistor" {
+                    is_res = true
+                }
+            }
+            if is_res {
+                var other_side = pid + ":2"
+                if segs[1] == "2" {
+                    other_side = pid + ":1"
+                }
+                let next_hop = neighbors_of(other_side, wires)
+                for nh in next_hop {
+                    if is_ground_pin(nh) {
+                        return true
+                    }
+                }
+            }
+        }
+    }
+    return false
+}
+
+fn driving_gpio_for(start_pin: str, wires: list[SimWire], parts: list[SimPart]) -> str {
+    let direct = neighbors_of(start_pin, wires)
+    for n in direct {
+        if is_power_pin(n) {
+            return "VCC"
+        }
+        let g = board_gpio_from_pin(n)
+        if g != "" {
+            return g
+        }
+        let segs = str.split(n, ":")
+        if len(segs) == 2 {
+            let pid = segs[0]
+            var is_res = false
+            for p in parts {
+                if p.id == pid && p.kind == "resistor" {
+                    is_res = true
+                }
+            }
+            if is_res {
+                var other_side = pid + ":2"
+                if segs[1] == "2" {
+                    other_side = pid + ":1"
+                }
+                let next_hop = neighbors_of(other_side, wires)
+                for nh in next_hop {
+                    if is_power_pin(nh) {
+                        return "VCC"
+                    }
+                    let g2 = board_gpio_from_pin(nh)
+                    if g2 != "" {
+                        return g2
+                    }
+                }
+            }
+        }
+    }
+    return ""
+}
+
+fn has_resistor_in_path(anode_pin: str, cathode_pin: str, wires: list[SimWire], parts: list[SimPart]) -> bool {
+    let n1 = neighbors_of(anode_pin, wires)
+    for n in n1 {
+        let segs = str.split(n, ":")
+        if len(segs) == 2 {
+            for p in parts {
+                if p.id == segs[0] && p.kind == "resistor" {
+                    return true
+                }
+            }
+        }
+    }
+    let n2 = neighbors_of(cathode_pin, wires)
+    for n in n2 {
+        let segs = str.split(n, ":")
+        if len(segs) == 2 {
+            for p in parts {
+                if p.id == segs[0] && p.kind == "resistor" {
+                    return true
+                }
+            }
+        }
+    }
+    return false
+}
+
+fn is_input_high_on_pin(gpio: str, req: SimRequest) -> bool {
+    for p in req.parts {
+        if p.kind == "button" || p.kind == "switch" {
+            let pressed = req.button_pressed.get(p.id, false)
+            if !pressed {
+                continue
+            }
+            let n1 = neighbors_of(p.id + ":1", req.wires)
+            let n2 = neighbors_of(p.id + ":2", req.wires)
+            for a in n1 {
+                if board_gpio_from_pin(a) == gpio {
+                    return true
+                }
+            }
+            for b in n2 {
+                if board_gpio_from_pin(b) == gpio {
+                    return true
+                }
+            }
+        } else if p.kind == "pir" {
+            if !req.pir_motion {
+                continue
+            }
+            let ns = neighbors_of(p.id + ":OUT", req.wires)
+            for a in ns {
+                if board_gpio_from_pin(a) == gpio {
+                    return true
+                }
+            }
+        }
+    }
+    return false
+}
+
+fn compute_lit_leds(req: SimRequest, pins: map[str, bool]) -> list[str] {
+    var lit: list[str] = []
+    for p in req.parts {
+        if p.kind == "led" {
+            if !reaches_ground(p.id + ":C", req.wires, req.parts) {
+                continue
+            }
+            let drv = driving_gpio_for(p.id + ":A", req.wires, req.parts)
+            if drv == "VCC" || (drv != "" && pins.get(drv, false)) {
+                lit.push(p.id)
+            }
+        } else if p.kind == "rgb-led" {
+            if !reaches_ground(p.id + ":GND", req.wires, req.parts) {
+                continue
+            }
+            let dr = driving_gpio_for(p.id + ":R", req.wires, req.parts)
+            let dg = driving_gpio_for(p.id + ":G", req.wires, req.parts)
+            let db = driving_gpio_for(p.id + ":B", req.wires, req.parts)
+            if dr == "VCC" || (dr != "" && pins.get(dr, false)) {
+                lit.push(p.id + ":R")
+            }
+            if dg == "VCC" || (dg != "" && pins.get(dg, false)) {
+                lit.push(p.id + ":G")
+            }
+            if db == "VCC" || (db != "" && pins.get(db, false)) {
+                lit.push(p.id + ":B")
+            }
+        }
+    }
+    return lit
+}
+
+fn compute_active_buzzers(req: SimRequest, pins: map[str, bool], tones: map[str, bool]) -> list[str] {
+    var active: list[str] = []
+    for p in req.parts {
+        if p.kind == "buzzer" {
+            if !reaches_ground(p.id + ":-", req.wires, req.parts) {
+                continue
+            }
+            let drv = driving_gpio_for(p.id + ":+", req.wires, req.parts)
+            if drv != "" && (tones.get(drv, false) || pins.get(drv, false)) {
+                active.push(p.id)
+            }
+        }
+    }
+    return active
+}
+
+fn compute_active_relays(req: SimRequest, pins: map[str, bool]) -> list[str] {
+    var active: list[str] = []
+    for p in req.parts {
+        if p.kind == "relay" {
+            if !reaches_ground(p.id + ":GND", req.wires, req.parts) {
+                continue
+            }
+            let drv = driving_gpio_for(p.id + ":IN", req.wires, req.parts)
+            if drv == "VCC" || (drv != "" && pins.get(drv, false)) {
+                active.push(p.id)
+            }
+        }
+    }
+    return active
+}
+
+fn clone_pin_map(src: map[str, bool]) -> map[str, bool] {
+    var copy: map[str, bool] = {}
+    let ks = src.keys()
+    for k in ks {
+        copy[k] = src.get(k, false)
+    }
+    return copy
+}
+
+fn eval_condition(cond_raw: str, vars: map[str, i64], req: SimRequest) -> bool {
+    let c = str.lower(str.trim(cond_raw))
+    if str.contains(c, "high") {
+        let left = str.trim(str.split(c, "==")[0])
+        return vars.get(left, 0) == 1
+    }
+    if str.contains(c, "low") {
+        let left = str.trim(str.split(c, "==")[0])
+        return vars.get(left, 0) == 0
+    }
+    if str.contains(c, "<=") {
+        let parts = str.split(c, "<=")
+        let left = str.trim(parts[0])
+        let lim = parse_int_safe(parts[1], 20)
+        return vars.get(left, req.distance_cm) <= lim
+    }
+    if str.contains(c, "<") {
+        let parts = str.split(c, "<")
+        let left = str.trim(parts[0])
+        let lim = parse_int_safe(parts[1], 20)
+        return vars.get(left, req.distance_cm) < lim
+    }
+    if str.contains(c, ">=") {
+        let parts = str.split(c, ">=")
+        let left = str.trim(parts[0])
+        let lim = parse_int_safe(parts[1], 30)
+        return vars.get(left, req.temp_c) >= lim
+    }
+    if str.contains(c, ">") {
+        let parts = str.split(c, ">")
+        let left = str.trim(parts[0])
+        let lim = parse_int_safe(parts[1], 30)
+        return vars.get(left, req.temp_c) > lim
+    }
+    if c == "true" || c == "1" {
+        return true
+    }
+    return false
+}
+
+fn simulate_sketch(req: SimRequest) -> SimResult {
+    var warnings: list[str] = []
+    var steps: list[SimStep] = []
+    var pin_states: map[str, bool] = {}
+    var tone_states: map[str, bool] = {}
+    var int_vars: map[str, i64] = {}
+    var warned_leds: map[str, bool] = {}
+    var current_freq = 1000
+    var servo_angle = 0
+    var oled_text = "Siap"
+
+    if str.trim(req.code) == "" {
+        return SimResult {
+            ok: false,
+            engine: "mora-sim-v3",
+            error: "Kode masih kosong. Pilih proyek atau tulis void setup() dan void loop().",
+            warnings: warnings,
+            final_pins: pin_states,
+            final_leds: [],
+            final_buzzers: [],
+            final_relays: [],
+            final_servo_angle: 0,
+            final_oled_text: "",
+            total_duration_ms: 0,
+            steps: steps
+        }
+    }
+
+    if !str.contains(req.code, "setup(") {
+        return SimResult {
+            ok: false,
+            engine: "mora-sim-v3",
+            error: "Fungsi void setup() belum ada.",
+            warnings: warnings,
+            final_pins: pin_states,
+            final_leds: [],
+            final_buzzers: [],
+            final_relays: [],
+            final_servo_angle: 0,
+            final_oled_text: "",
+            total_duration_ms: 0,
+            steps: steps
+        }
+    }
+
+    if !str.contains(req.code, "loop(") {
+        return SimResult {
+            ok: false,
+            engine: "mora-sim-v3",
+            error: "Fungsi void loop() belum ada.",
+            warnings: warnings,
+            final_pins: pin_states,
+            final_leds: [],
+            final_buzzers: [],
+            final_relays: [],
+            final_servo_angle: 0,
+            final_oled_text: "",
+            total_duration_ms: 0,
+            steps: steps
+        }
+    }
+
+    for p in req.parts {
+        if p.kind == "led" {
+            let has_gnd = reaches_ground(p.id + ":C", req.wires, req.parts)
+            let drv = driving_gpio_for(p.id + ":A", req.wires, req.parts)
+            if drv == "" {
+                warnings.push(p.label + " (" + p.id + ") kaki Anoda (+) belum tersambung ke pin GPIO atau Resistor.")
+            }
+            if !has_gnd {
+                warnings.push(p.label + " (" + p.id + ") kaki Katoda (-) belum tersambung ke pin GND.")
+            }
+        }
+    }
+
+    let lines = str.split(req.code, "\n")
+    var phase = "global"
+    var in_if = false
+    var in_else = false
+    var if_result = true
+    var total_ms = 0
+    var step_idx = 0
+
+    var idx = 0
+    while idx < len(lines) {
+        let trimmed = str.trim(lines[idx])
+        let line_no = idx + 1
+        idx = idx + 1
+
+        if trimmed == "" || str.starts_with(trimmed, "//") || str.starts_with(trimmed, "/*") || str.starts_with(trimmed, "#") {
+            continue
+        }
+
+        if str.contains(trimmed, "void setup") {
+            phase = "setup"
+            in_if = false
+            in_else = false
+            continue
+        }
+
+        if str.contains(trimmed, "void loop") {
+            phase = "loop"
+            in_if = false
+            in_else = false
+            continue
+        }
+
+        if str.starts_with(trimmed, "if ") || str.starts_with(trimmed, "if(") {
+            let cond = extract_between(trimmed, "(", ")")
+            if_result = eval_condition(cond, int_vars, req)
+            in_if = true
+            in_else = false
+            step_idx = step_idx + 1
+            let lit = compute_lit_leds(req, pin_states)
+            let buz = compute_active_buzzers(req, pin_states, tone_states)
+            let rel = compute_active_relays(req, pin_states)
+            var cond_msg = "Syarat (" + cond + ") SALAH -> cabang else."
+            if if_result {
+                cond_msg = "Syarat (" + cond + ") BENAR -> jalankan blok if."
+            }
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: cond_msg,
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: lit,
+                active_buzzers: buz,
+                buzzer_freq: current_freq,
+                active_relays: rel,
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 280,
+                serial_line: "",
+                current_ma: len(lit) * 12 + len(buz) * 18 + len(rel) * 35
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "} else {") || str.starts_with(trimmed, "else") {
+            in_if = false
+            in_else = true
+            continue
+        }
+
+        if trimmed == "}" {
+            if in_if || in_else {
+                in_if = false
+                in_else = false
+            }
+            continue
+        }
+
+        if in_if && !if_result {
+            continue
+        }
+        if in_else && if_result {
+            continue
+        }
+
+        if str.contains(trimmed, "Serial.begin(") {
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Membuka jalur Serial Monitor.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: compute_lit_leds(req, pin_states),
+                active_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+                buzzer_freq: current_freq,
+                active_relays: compute_active_relays(req, pin_states),
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 200,
+                serial_line: "",
+                current_ma: 0
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "pinMode(") {
+            let inside = extract_between(trimmed, "pinMode(", ")")
+            let args = str.split(inside, ",")
+            var gpio = "2"
+            var mode_label = "OUTPUT"
+            if len(args) >= 2 {
+                gpio = normalize_gpio(args[0])
+                mode_label = str.upper(str.trim(args[1]))
+            }
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Pin D" + gpio + " diatur sebagai " + mode_label + ".",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: compute_lit_leds(req, pin_states),
+                active_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+                buzzer_freq: current_freq,
+                active_relays: compute_active_relays(req, pin_states),
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 220,
+                serial_line: "",
+                current_ma: 0
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "digitalRead(") {
+            let gpio = normalize_gpio(extract_between(trimmed, "digitalRead(", ")"))
+            let high_val = is_input_high_on_pin(gpio, req)
+            var var_name = "tombol"
+            if str.contains(trimmed, "=") {
+                let lhs = str.trim(str.split(trimmed, "=")[0])
+                let toks = str.split(lhs, " ")
+                var_name = str.lower(str.trim(toks[len(toks) - 1]))
+            }
+            if high_val {
+                int_vars[var_name] = 1
+            } else {
+                int_vars[var_name] = 0
+            }
+            var state_str = "LOW"
+            if high_val {
+                state_str = "HIGH"
+            }
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Baca pin D" + gpio + " = " + state_str + ".",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: compute_lit_leds(req, pin_states),
+                active_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+                buzzer_freq: current_freq,
+                active_relays: compute_active_relays(req, pin_states),
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 260,
+                serial_line: "[D" + gpio + "] " + state_str,
+                current_ma: 0
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "readMotion(") {
+            var var_name = "gerak"
+            if str.contains(trimmed, "=") {
+                let lhs = str.trim(str.split(trimmed, "=")[0])
+                let toks = str.split(lhs, " ")
+                var_name = str.lower(str.trim(toks[len(toks) - 1]))
+            }
+            if req.pir_motion {
+                int_vars[var_name] = 1
+            } else {
+                int_vars[var_name] = 0
+            }
+            var motion_txt = "LOW (tidak ada gerak)"
+            if req.pir_motion {
+                motion_txt = "HIGH (ada gerakan)"
+            }
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Sensor PIR: " + motion_txt + ".",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: compute_lit_leds(req, pin_states),
+                active_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+                buzzer_freq: current_freq,
+                active_relays: compute_active_relays(req, pin_states),
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 280,
+                serial_line: "[PIR] " + motion_txt,
+                current_ma: 3
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "readLightPct(") {
+            var var_name = "cahaya"
+            if str.contains(trimmed, "=") {
+                let lhs = str.trim(str.split(trimmed, "=")[0])
+                let toks = str.split(lhs, " ")
+                var_name = str.lower(str.trim(toks[len(toks) - 1]))
+            }
+            int_vars[var_name] = req.light_pct
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Sensor Cahaya LDR: " + str(req.light_pct) + "%.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: compute_lit_leds(req, pin_states),
+                active_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+                buzzer_freq: current_freq,
+                active_relays: compute_active_relays(req, pin_states),
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 280,
+                serial_line: "[LDR] Cahaya = " + str(req.light_pct) + "%",
+                current_ma: 2
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "analogRead(") {
+            var var_name = "nilai"
+            if str.contains(trimmed, "=") {
+                let lhs = str.trim(str.split(trimmed, "=")[0])
+                let toks = str.split(lhs, " ")
+                var_name = str.lower(str.trim(toks[len(toks) - 1]))
+            }
+            int_vars[var_name] = req.pot_value
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Potensiometer = " + str(req.pot_value) + " (0-1023).",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: compute_lit_leds(req, pin_states),
+                active_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+                buzzer_freq: current_freq,
+                active_relays: compute_active_relays(req, pin_states),
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 280,
+                serial_line: "[Analog] " + str(req.pot_value),
+                current_ma: 2
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "readDistanceCm(") {
+            var var_name = "jarak"
+            if str.contains(trimmed, "=") {
+                let lhs = str.trim(str.split(trimmed, "=")[0])
+                let toks = str.split(lhs, " ")
+                var_name = str.lower(str.trim(toks[len(toks) - 1]))
+            }
+            int_vars[var_name] = req.distance_cm
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "HC-SR04 mengukur jarak " + str(req.distance_cm) + " cm.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: compute_lit_leds(req, pin_states),
+                active_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+                buzzer_freq: current_freq,
+                active_relays: compute_active_relays(req, pin_states),
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 300,
+                serial_line: "[HC-SR04] Jarak = " + str(req.distance_cm) + " cm",
+                current_ma: 5
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "readTempC(") {
+            var var_name = "suhu"
+            if str.contains(trimmed, "=") {
+                let lhs = str.trim(str.split(trimmed, "=")[0])
+                let toks = str.split(lhs, " ")
+                var_name = str.lower(str.trim(toks[len(toks) - 1]))
+            }
+            int_vars[var_name] = req.temp_c
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "DHT22 membaca suhu " + str(req.temp_c) + " C, kelembapan " + str(req.humidity_pct) + "%.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: compute_lit_leds(req, pin_states),
+                active_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+                buzzer_freq: current_freq,
+                active_relays: compute_active_relays(req, pin_states),
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 300,
+                serial_line: "[DHT22] Suhu = " + str(req.temp_c) + " C (" + str(req.humidity_pct) + "%)",
+                current_ma: 4
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "servoWrite(") {
+            let inside = extract_between(trimmed, "servoWrite(", ")")
+            let args = str.split(inside, ",")
+            var angle = 90
+            if len(args) >= 2 {
+                angle = parse_int_safe(args[1], 90)
+            } else if len(args) == 1 {
+                angle = parse_int_safe(args[0], 90)
+            }
+            if angle < 0 { angle = 0 }
+            if angle > 180 { angle = 180 }
+            servo_angle = angle
+            let lit = compute_lit_leds(req, pin_states)
+            let buz = compute_active_buzzers(req, pin_states, tone_states)
+            let rel = compute_active_relays(req, pin_states)
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Servo SG90 diputar ke sudut " + str(servo_angle) + " derajat.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: lit,
+                active_buzzers: buz,
+                buzzer_freq: current_freq,
+                active_relays: rel,
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 380,
+                serial_line: "[Servo] Sudut = " + str(servo_angle) + " deg",
+                current_ma: len(lit) * 12 + len(buz) * 18 + 60
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "oledPrint(") {
+            oled_text = extract_between(trimmed, "\"", "\"")
+            let lit = compute_lit_leds(req, pin_states)
+            let buz = compute_active_buzzers(req, pin_states, tone_states)
+            let rel = compute_active_relays(req, pin_states)
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Layar OLED menampilkan: " + oled_text,
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: lit,
+                active_buzzers: buz,
+                buzzer_freq: current_freq,
+                active_relays: rel,
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 300,
+                serial_line: "[OLED] " + oled_text,
+                current_ma: len(lit) * 12 + 15
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "digitalWrite(") {
+            let inside = extract_between(trimmed, "digitalWrite(", ")")
+            let args = str.split(inside, ",")
+            var gpio = "2"
+            var level = "LOW"
+            if len(args) >= 2 {
+                gpio = normalize_gpio(args[0])
+                level = str.upper(str.trim(args[1]))
+            }
+            let turning_on = level == "HIGH" || level == "1"
+            pin_states[gpio] = turning_on
+            let lit = compute_lit_leds(req, pin_states)
+            let buz = compute_active_buzzers(req, pin_states, tone_states)
+            let rel = compute_active_relays(req, pin_states)
+
+            var total_ma = len(buz) * 18 + len(rel) * 35
+            for led_id in lit {
+                if str.contains(led_id, ":") {
+                    total_ma = total_ma + 12
+                    continue
+                }
+                let safe = has_resistor_in_path(led_id + ":A", led_id + ":C", req.wires, req.parts)
+                if safe {
+                    total_ma = total_ma + 12
+                } else {
+                    total_ma = total_ma + 85
+                    if !warned_leds.get(led_id, false) {
+                        warnings.push("Peringatan pada " + led_id + ": menyala tanpa Resistor 220 Ohm (85 mA).")
+                        warned_leds[led_id] = true
+                    }
+                }
+            }
+
+            var desc = "Pin D" + gpio + " = LOW (0V)."
+            if turning_on {
+                desc = "Pin D" + gpio + " = HIGH (3.3V)."
+            }
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: desc,
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: lit,
+                active_buzzers: buz,
+                buzzer_freq: current_freq,
+                active_relays: rel,
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 360,
+                serial_line: "",
+                current_ma: total_ma
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "tone(") && !str.contains(trimmed, "noTone(") {
+            let inside = extract_between(trimmed, "tone(", ")")
+            let args = str.split(inside, ",")
+            var gpio = "19"
+            var freq = 1000
+            if len(args) >= 1 {
+                gpio = normalize_gpio(args[0])
+            }
+            if len(args) >= 2 {
+                freq = parse_int_safe(args[1], 1000)
+            }
+            if freq < 150 { freq = 150 }
+            if freq > 4000 { freq = 4000 }
+            current_freq = freq
+            tone_states[gpio] = true
+            let lit = compute_lit_leds(req, pin_states)
+            let buz = compute_active_buzzers(req, pin_states, tone_states)
+            let rel = compute_active_relays(req, pin_states)
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Buzzer D" + gpio + " berbunyi " + str(freq) + " Hz.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: lit,
+                active_buzzers: buz,
+                buzzer_freq: freq,
+                active_relays: rel,
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 420,
+                serial_line: "[Buzzer D" + gpio + "] " + str(freq) + " Hz",
+                current_ma: len(lit) * 12 + len(buz) * 18 + len(rel) * 35
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "noTone(") {
+            let gpio = normalize_gpio(extract_between(trimmed, "noTone(", ")"))
+            tone_states[gpio] = false
+            let lit = compute_lit_leds(req, pin_states)
+            let buz = compute_active_buzzers(req, pin_states, tone_states)
+            let rel = compute_active_relays(req, pin_states)
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Buzzer D" + gpio + " dimatikan.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: lit,
+                active_buzzers: buz,
+                buzzer_freq: 0,
+                active_relays: rel,
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 260,
+                serial_line: "",
+                current_ma: len(lit) * 12 + len(buz) * 18 + len(rel) * 35
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "Serial.println(") || str.contains(trimmed, "Serial.print(") {
+            let msg = extract_between(trimmed, "\"", "\"")
+            let lit = compute_lit_leds(req, pin_states)
+            let buz = compute_active_buzzers(req, pin_states, tone_states)
+            let rel = compute_active_relays(req, pin_states)
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Mencetak pesan ke Serial Monitor.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: lit,
+                active_buzzers: buz,
+                buzzer_freq: current_freq,
+                active_relays: rel,
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: 240,
+                serial_line: msg,
+                current_ma: len(lit) * 12 + len(buz) * 18 + len(rel) * 35
+            })
+            continue
+        }
+
+        if str.contains(trimmed, "delay(") {
+            let inside = extract_between(trimmed, "delay(", ")")
+            var wait_ms = parse_int_safe(inside, 500)
+            if wait_ms < 50 { wait_ms = 50 }
+            if wait_ms > 5000 {
+                wait_ms = 5000
+                warnings.push("Nilai delay dibatasi maksimal 5000 ms agar simulasi tetap responsif.")
+            }
+            total_ms = total_ms + wait_ms
+            let lit = compute_lit_leds(req, pin_states)
+            let buz = compute_active_buzzers(req, pin_states, tone_states)
+            let rel = compute_active_relays(req, pin_states)
+            step_idx = step_idx + 1
+            steps.push(SimStep {
+                step_index: step_idx,
+                phase: phase,
+                line_number: line_no,
+                line_text: trimmed,
+                explanation: "Menunggu " + str(wait_ms) + " ms.",
+                pin_states: clone_pin_map(pin_states),
+                lit_leds: lit,
+                active_buzzers: buz,
+                buzzer_freq: current_freq,
+                active_relays: rel,
+                servo_angle: servo_angle,
+                oled_text: oled_text,
+                delay_ms: wait_ms,
+                serial_line: "",
+                current_ma: len(lit) * 12 + len(buz) * 18 + len(rel) * 35
+            })
+            continue
+        }
+    }
+
+    if len(steps) == 0 {
+        return SimResult {
+            ok: false,
+            engine: "mora-sim-v3",
+            error: "Tidak ada perintah yang dikenali di setup() atau loop().",
+            warnings: warnings,
+            final_pins: pin_states,
+            final_leds: [],
+            final_buzzers: [],
+            final_relays: [],
+            final_servo_angle: 0,
+            final_oled_text: "",
+            total_duration_ms: 0,
+            steps: steps
+        }
+    }
+
+    return SimResult {
+        ok: true,
+        engine: "mora-sim-v3",
+        error: "",
+        warnings: warnings,
+        final_pins: pin_states,
+        final_leds: compute_lit_leds(req, pin_states),
+        final_buzzers: compute_active_buzzers(req, pin_states, tone_states),
+        final_relays: compute_active_relays(req, pin_states),
+        final_servo_angle: servo_angle,
+        final_oled_text: oled_text,
+        total_duration_ms: total_ms,
+        steps: steps
+    }
+}

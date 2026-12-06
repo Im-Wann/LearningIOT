@@ -1,0 +1,16 @@
+import "./components.mr"
+import "./slides.mr"
+import "./projects.mr"
+import "./simulator.mr"
+
+fn main() {
+    let route = io.read_line()
+    if route == "slides" { print(json.stringify(build_slides())); return }
+    if route == "components" { print(json.stringify(component_catalog())); return }
+    if route == "projects" { print(json.stringify(starter_projects())); return }
+    if route == "simulate" {
+        let raw = io.read_line()
+        let request = json.parse(raw, SimRequest)
+        print(json.stringify(simulate_sketch(request)))
+    }
+}

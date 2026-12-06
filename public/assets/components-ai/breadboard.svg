@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <filter id="s" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#181614" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="480" height="360" fill="#F4F1EC"/>
+  <g filter="url(#s)">
+    <rect x="46" y="76" width="388" height="208" rx="8" fill="#FAF8F5" stroke="#CFC7BC" stroke-width="2"/>
+    <!-- Power Rails -->
+    <line x1="68" y1="92" x2="412" y2="92" stroke="#B83B12" stroke-width="2"/>
+    <line x1="68" y1="118" x2="412" y2="118" stroke="#3F4B59" stroke-width="2"/>
+    <line x1="68" y1="242" x2="412" y2="242" stroke="#B83B12" stroke-width="2"/>
+    <line x1="68" y1="268" x2="412" y2="268" stroke="#3F4B59" stroke-width="2"/>
+    <!-- Center trench -->
+    <rect x="48" y="173" width="384" height="14" fill="#E8E2D8"/>
+    <!-- Holes grid (clean uniform matrix) -->
+    <g fill="#423E39">
+      <rect x="78" y="100" width="6" height="6" rx="1"/><rect x="94" y="100" width="6" height="6" rx="1"/><rect x="110" y="100" width="6" height="6" rx="1"/><rect x="126" y="100" width="6" height="6" rx="1"/><rect x="142" y="100" width="6" height="6" rx="1"/>
+      <rect x="174" y="100" width="6" height="6" rx="1"/><rect x="190" y="100" width="6" height="6" rx="1"/><rect x="206" y="100" width="6" height="6" rx="1"/><rect x="222" y="100" width="6" height="6" rx="1"/><rect x="238" y="100" width="6" height="6" rx="1"/>
+      <rect x="270" y="100" width="6" height="6" rx="1"/><rect x="286" y="100" width="6" height="6" rx="1"/><rect x="302" y="100" width="6" height="6" rx="1"/><rect x="318" y="100" width="6" height="6" rx="1"/><rect x="334" y="100" width="6" height="6" rx="1"/>
+      <rect x="366" y="100" width="6" height="6" rx="1"/><rect x="382" y="100" width="6" height="6" rx="1"/><rect x="398" y="100" width="6" height="6" rx="1"/>
+
+      <rect x="78" y="251" width="6" height="6" rx="1"/><rect x="94" y="251" width="6" height="6" rx="1"/><rect x="110" y="251" width="6" height="6" rx="1"/><rect x="126" y="251" width="6" height="6" rx="1"/><rect x="142" y="251" width="6" height="6" rx="1"/>
+      <rect x="174" y="251" width="6" height="6" rx="1"/><rect x="190" y="251" width="6" height="6" rx="1"/><rect x="206" y="251" width="6" height="6" rx="1"/><rect x="222" y="251" width="6" height="6" rx="1"/><rect x="238" y="251" width="6" height="6" rx="1"/>
+      <rect x="270" y="251" width="6" height="6" rx="1"/><rect x="286" y="251" width="6" height="6" rx="1"/><rect x="302" y="251" width="6" height="6" rx="1"/><rect x="318" y="251" width="6" height="6" rx="1"/><rect x="334" y="251" width="6" height="6" rx="1"/>
+      <rect x="366" y="251" width="6" height="6" rx="1"/><rect x="382" y="251" width="6" height="6" rx="1"/><rect x="398" y="251" width="6" height="6" rx="1"/>
+    </g>
+    <!-- Terminal strips top & bottom -->
+    <g fill="#524C45">
+      <rect x="78" y="130" width="326" height="6" rx="2" opacity="0.22"/>
+      <rect x="78" y="142" width="326" height="6" rx="2" opacity="0.22"/>
+      <rect x="78" y="154" width="326" height="6" rx="2" opacity="0.22"/>
+      <rect x="78" y="198" width="326" height="6" rx="2" opacity="0.22"/>
+      <rect x="78" y="210" width="326" height="6" rx="2" opacity="0.22"/>
+      <rect x="78" y="222" width="326" height="6" rx="2" opacity="0.22"/>
+    </g>
+    <text x="58" y="96" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#B83B12">+</text>
+    <text x="58" y="122" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#3F4B59">-</text>
+    <text x="58" y="246" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#B83B12">+</text>
+    <text x="58" y="272" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#3F4B59">-</text>
+  </g>
+</svg>
