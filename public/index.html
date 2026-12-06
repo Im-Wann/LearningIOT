@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="id" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BelajarIOT | Belajar &amp; Simulator IoT Berbasis Mora</title>
-  <meta name="description" content="Belajar dasar IoT dan simulasi rangkaian ESP32/Arduino di browser berbasis bahasa Mora.">
+  <title>LearningIOT | Learn IoT and simulate circuits</title>
+  <meta name="description" content="Learn IoT with visual lessons and interactive ESP32 and Arduino circuits. No hardware required.">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/layout.css">
   <link rel="stylesheet" href="/css/components.css">
@@ -20,7 +20,7 @@
           <line x1="10" y1="13" x2="22" y2="13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
           <circle cx="22" cy="13" r="2.2" fill="currentColor"/>
         </svg>
-        <span>BelajarIOT</span>
+        <span>LearningIOT</span>
       </a>
 
       <nav class="primary-nav" aria-label="Navigasi utama">
@@ -31,6 +31,7 @@
       </nav>
 
       <div class="header-tools">
+        <button type="button" id="language-toggle" class="tool-btn" aria-label="Switch to Bahasa Indonesia" title="Switch to Bahasa Indonesia">EN</button>
         <button type="button" id="motion-toggle" class="tool-btn" aria-pressed="false" aria-label="Jeda atau lanjutkan animasi">Jeda</button>
         <button type="button" id="theme-toggle" class="tool-btn" aria-pressed="false">Gelap</button>
       </div>
@@ -325,6 +326,8 @@
     </div>
   </div>
 
+  <script defer src="/js/english.js"></script>
+  <script defer src="/js/language.js"></script>
   <script defer src="/js/mora-ui.js"></script>
   <script defer src="/js/deck.js"></script>
   <script defer src="/js/wokwi-parts.js"></script>

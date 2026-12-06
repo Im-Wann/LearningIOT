@@ -129,12 +129,12 @@
       <article class="saved-card">
         <div class="saved-card-head">
           <div>
-            <h4>${escapeHtml(p.title)}</h4>
-            <p class="saved-meta">Papan: <strong>${escapeHtml(p.board)}</strong> | Pembuat: ${escapeHtml(p.author)} | ${escapeHtml(formatDate(p.saved_at))}</p>
+            <h4 data-user-copy>${escapeHtml(p.title)}</h4>
+            <p class="saved-meta">Papan: <strong>${escapeHtml(p.board)}</strong> | Pembuat: <span data-user-copy>${escapeHtml(p.author)}</span> | ${escapeHtml(formatDate(p.saved_at))}</p>
           </div>
           <span class="board-tag">${(p.parts || []).length} komponen, ${(p.wires || []).length} kabel</span>
         </div>
-        ${p.notes ? `<p class="saved-notes">${escapeHtml(p.notes)}</p>` : ''}
+        ${p.notes ? `<p class="saved-notes" data-user-copy>${escapeHtml(p.notes)}</p>` : ''}
         <div class="saved-card-actions">
           <button type="button" class="control-btn primary-btn" data-load-saved="${escapeHtml(p.id)}">Buka di Simulator</button>
           <button type="button" class="control-btn" data-delete-saved="${escapeHtml(p.id)}">Hapus</button>
@@ -430,7 +430,7 @@
     } catch (err) {
       statusBanner.hidden = false;
       statusBanner.className = 'status-banner alert-error';
-      statusBanner.textContent = `Gagal memuat data dari server Mora: ${err.message}. Pastikan server dijalankan dengan perintah mora run src/main.mr lalu muat ulang halaman.`;
+      statusBanner.textContent = 'Gagal memuat materi. Coba muat ulang halaman.';
       document.getElementById('slides-loading').innerHTML =
         '<p>Materi tidak dapat dimuat karena server Mora belum merespons.</p>';
     }

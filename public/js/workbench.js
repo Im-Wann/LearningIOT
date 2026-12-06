@@ -1421,7 +1421,7 @@ window.BelajarWorkbench = (function () {
         const matchGroup = activeKitGroup === 'Semua'
           || item.group === activeKitGroup
           || (activeKitGroup === 'Input' && item.group === 'Dasar');
-        const matchText = !query || item.label.toLowerCase().includes(query) || item.kind.toLowerCase().includes(query);
+        const matchText = !query || window.learningIotSearch(item.label, query) || item.kind.toLowerCase().includes(query);
         return matchGroup && matchText;
       });
 
