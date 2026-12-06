@@ -5,7 +5,8 @@
   "buildCommand": "bash scripts/install-mora.sh",
   "outputDirectory": "public",
   "functions": {
-    "api/engine.js": { "includeFiles": "{src/**,runtime/mora}" }
+    "api/engine.js": { "includeFiles": "{src/**,runtime/mora}" },
+    "api/community.js": { "regions": ["sin1"], "maxDuration": 10 }
   },
   "rewrites": [
     { "source": "/api/:route(health|slides|components|projects|simulate)", "destination": "/api/engine?route=:route" }

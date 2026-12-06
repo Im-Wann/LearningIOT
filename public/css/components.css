@@ -2029,6 +2029,10 @@ input[type="range"] {
   justify-items: center;
   gap: 10px;
 }
+#community-status:not(:empty), #community-more { margin-block: 10px; }
+#community-list .saved-notes { overflow-wrap: anywhere; }
+.modal-actions { flex-wrap: wrap; }
+
 
 .empty-collection p {
   margin: 0;

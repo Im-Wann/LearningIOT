@@ -1,6 +1,7 @@
 // Gambar vektor top-down presisi untuk 6 varian ESP32 (detail PCB akurat), Arduino Uno R3, dan komponen simulator.
 
 window.WokwiParts = (function () {
+  const svgText = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const BOARD_CATALOG = [
     {
       id: 'ESP32',
@@ -736,7 +737,7 @@ window.WokwiParts = (function () {
         <rect x="4" y="6" width="100" height="66" rx="5" fill="#1F3B57" stroke="#3D638A" stroke-width="1.5"/>
         <rect x="10" y="14" width="88" height="46" rx="2" fill="#0A1017" stroke="#2D4359" stroke-width="1.2"/>
         <text x="54" y="32" text-anchor="middle" fill="#67E8F9" font-family="Consolas, monospace" font-size="8.2">OLED 128x64</text>
-        <text x="54" y="48" text-anchor="middle" fill="#F4F1EC" font-family="Consolas, monospace" font-size="9.5" font-weight="700">${txt}</text>
+        <text x="54" y="48" text-anchor="middle" fill="#F4F1EC" font-family="Consolas, monospace" font-size="9.5" font-weight="700">${svgText(txt)}</text>
       `;
     } else if (part.kind === 'relay') {
       const active = state.activeRelays.includes(part.id);
@@ -786,7 +787,7 @@ window.WokwiParts = (function () {
     // Label tetap tegak terbaca di atas batas kotak hasil rotasi.
     const labelY = rot % 180 === 0 ? -6 : Math.round(cy - boxW / 2 - 8);
     const labelSvg = labelText
-      ? `<text x="${cx}" y="${labelY}" text-anchor="middle" fill="var(--canvas-ink)" font-family="Segoe UI, sans-serif" font-size="10" font-weight="600" pointer-events="none">${labelText}</text>`
+      ? `<text x="${cx}" y="${labelY}" text-anchor="middle" fill="var(--canvas-ink)" font-family="Segoe UI, sans-serif" font-size="10" font-weight="600" pointer-events="none">${svgText(labelText)}</text>`
       : '';
 
     return `

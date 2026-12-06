@@ -272,6 +272,14 @@
         <h2 id="koleksi-heading" class="view-title">Papan ESP32 &amp; Koleksi Proyek</h2>
       </div>
 
+      <section class="saved-section" aria-labelledby="community-heading">
+        <h3 id="community-heading" class="sub-section-title">Proyek Komunitas</h3>
+        <p class="muted-text">Buka salinan proyek untuk bereksperimen tanpa mengubah versi aslinya.</p>
+        <p id="community-status" class="muted-text" role="status"></p>
+        <div id="community-list" class="saved-projects-grid"></div>
+        <button type="button" id="community-more" class="control-btn" hidden>Muat lebih banyak</button>
+      </section>
+
       <div class="gallery-section">
         <div class="board-gallery-grid" id="board-gallery-grid"></div>
       </div>
@@ -310,17 +318,19 @@
           <input type="text" id="save-title" maxlength="80" placeholder="Contoh: Lampu Tidur ESP32-C3" required>
         </div>
         <div class="form-field">
-          <label for="save-author">Pembuat (opsional)</label>
-          <input type="text" id="save-author" maxlength="50" placeholder="Nama kamu">
+          <label for="save-author">Username (untuk publikasi)</label>
+          <input type="text" id="save-author" maxlength="32" placeholder="Contoh: iot-learner" autocomplete="nickname">
         </div>
         <div class="form-field">
           <label for="save-notes">Catatan (opsional)</label>
           <textarea id="save-notes" rows="2" maxlength="200" placeholder="Ringkasan cara kerja..."></textarea>
         </div>
         <div id="save-modal-error" class="alert-box alert-error" role="alert" hidden></div>
+        <p class="muted-text">Proyek publik dapat dilihat dan disalin siapa saja. Jangan sertakan data pribadi atau kata sandi dalam kode.</p>
         <div class="modal-actions">
           <button type="button" id="btn-cancel-save" class="control-btn">Batal</button>
-          <button type="submit" class="control-btn primary-btn">Simpan</button>
+          <button type="submit" value="draft" class="control-btn">Simpan draft pribadi</button>
+          <button type="submit" value="publish" class="control-btn primary-btn">Publikasikan proyek</button>
         </div>
       </form>
     </div>
@@ -333,6 +343,7 @@
   <script defer src="/js/wokwi-parts.js"></script>
   <script defer src="/js/code-editor.js"></script>
   <script defer src="/js/workbench.js"></script>
+  <script defer src="/js/community.js"></script>
   <script defer src="/js/app.js"></script>
 </body>
 </html>

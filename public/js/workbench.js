@@ -1157,10 +1157,14 @@ window.BelajarWorkbench = (function () {
       hints: []
     };
     activeBoard = window.WokwiParts.getBoardSpec(saved.board).id;
-    boardPos = { ...window.WokwiParts.BOARD_DEFAULT_POS };
+    boardPos = { ...(saved.boardPos || window.WokwiParts.BOARD_DEFAULT_POS) };
     zoomLevel = 1;
     cam = { x: 0, y: 0, w: VIEW_W, h: VIEW_H };
     parts = (saved.parts || []).map((p) => ({ rotate: 0, ...p }));
+    for (const { id } of parts) {
+      const suffix = id.match(/\d{1,6}$/)?.[0];
+      if (suffix) partCounter = Math.max(partCounter, Number(suffix));
+    }
     wires = (saved.wires || []).map((w) => ({ ...w }));
     buttonPressed = {};
     selectedPartId = null;
@@ -1187,6 +1191,7 @@ window.BelajarWorkbench = (function () {
   function getSnapshot() {
     return {
       board: activeBoard,
+      boardPos: { x: Math.round(boardPos.x), y: Math.round(boardPos.y), rotate: boardPos.rotate },
       code: document.getElementById('code-editor').value,
       parts: parts.map((p) => ({
         id: p.id,
@@ -1194,6 +1199,7 @@ window.BelajarWorkbench = (function () {
         label: p.label,
         x: Math.round(p.x),
         y: Math.round(p.y),
+        rotate: p.rotate || 0,
         color: p.color || 'standard'
       })),
       wires: wires.map((w) => ({

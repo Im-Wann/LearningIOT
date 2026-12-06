@@ -32,7 +32,7 @@
       .replaceAll('"', '&quot;');
   }
 
-  function switchView(viewName) {
+  function switchView(viewName, loadCommunity = true) {
     const views = ['materi', 'simulator', 'komponen', 'koleksi'];
     views.forEach((v) => {
       const sec = document.getElementById(`view-${v}`);
@@ -50,6 +50,7 @@
     }
     if (viewName === 'koleksi') {
       refreshSavedProjects();
+      if (loadCommunity) window.LearningCommunity.load();
     }
   }
 
@@ -114,7 +115,7 @@
       listEl.innerHTML = `
         <div class="empty-collection">
           <p><strong>Belum ada proyek di koleksi${savedFilterBoard === 'ALL' ? '' : ` untuk papan ${escapeHtml(savedFilterBoard)}`}.</strong></p>
-          <p class="muted-text">Rakit rangkaian di Simulator Sirkuit lalu klik tombol Simpan ke Koleksi untuk menyimpannya di server Mora.</p>
+          <p class="muted-text">Simpan draft pribadi di simulator untuk membukanya lagi dari browser ini.</p>
           <button type="button" class="control-btn primary-btn" id="btn-empty-go-sim">Mulai Rakit di Simulator</button>
         </div>
       `;
@@ -234,35 +235,49 @@
         return;
       }
       const snap = window.BelajarWorkbench.getSnapshot();
+      const author = authorInput.value.trim();
+      const publish = ev.submitter?.value === 'publish';
+      if (publish && !/^[\p{L}\p{N}][\p{L}\p{N}_.-]{1,31}$/u.test(author)) {
+        errEl.textContent = 'Username harus 2–32 karakter, hanya huruf, angka, titik, garis bawah, atau tanda hubung.';
+        errEl.hidden = false;
+        authorInput.focus();
+        return;
+      }
+      const buttons = Array.from(form.querySelectorAll('[type=submit]'));
+      buttons.forEach(button => { button.disabled = true; });
       try {
-        const resp = await localProjects('/api/saved-projects', {
+        const resp = await (publish ? fetch : localProjects)(publish ? '/api/community' : '/api/saved-projects', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            ...snap,
             title,
-            author: authorInput.value.trim(),
-            notes: notesInput.value.trim(),
-            board: snap.board,
-            code: snap.code,
-            parts: snap.parts,
-            wires: snap.wires
+            author,
+            notes: notesInput.value.trim()
           })
         });
         const data = await resp.json();
         if (!resp.ok) {
-          errEl.textContent = data.error || 'Gagal menyimpan proyek di browser.';
+          errEl.textContent = publish ? window.LearningCommunity.errorMessage(data.error) : 'Gagal menyimpan proyek di browser.';
           errEl.hidden = false;
           return;
         }
         titleInput.value = '';
         notesInput.value = '';
         closeModal();
+        if (publish) {
+          switchView('koleksi', false);
+          window.LearningCommunity.published(data);
+          return;
+        }
         await refreshSavedProjects();
         document.getElementById('step-explainer-text').textContent =
           `Proyek "${data.title}" tersimpan di browser (${data.board}). Buka tab 4. Koleksi Proyek untuk melihatnya.`;
       } catch (err) {
-        errEl.textContent = `Gagal menyimpan proyek di browser: ${err.message}`;
+        errEl.textContent = publish ? window.LearningCommunity.errorMessage() : `Gagal menyimpan proyek di browser: ${err.message}`;
         errEl.hidden = false;
+      } finally {
+        buttons.forEach(button => { button.disabled = false; });
       }
     });
 
@@ -394,6 +409,10 @@
 
     renderBoardGallery();
     setupSaveModal();
+    window.LearningCommunity.init(project => {
+      switchView('simulator');
+      window.BelajarWorkbench.loadSavedProject(project);
+    });
 
     const statusBanner = document.getElementById('global-status');
 
@@ -427,6 +446,7 @@
         switchView('simulator');
         window.BelajarWorkbench.selectProject(projectId);
       });
+      window.LearningCommunity.openLinked();
     } catch (err) {
       statusBanner.hidden = false;
       statusBanner.className = 'status-banner alert-error';
