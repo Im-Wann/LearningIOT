@@ -160,7 +160,7 @@ window.BelajarWorkbench = (function () {
 
   function wireColorFor(w, isActive) {
     if (isActive) {
-      return '#F392A0';
+      return '#E86032';
     }
     const combo = `${w.from_pin} ${w.to_pin}`.toUpperCase();
     if (combo.includes('GND') || combo.includes(':C') || combo.includes(':-')) {
@@ -561,7 +561,7 @@ window.BelajarWorkbench = (function () {
     let previewWire = '';
     if (wiringFrom && pinMap[wiringFrom]) {
       const start = pinMap[wiringFrom];
-      previewWire = `<line x1="${start.x}" y1="${start.y}" x2="${pointerPos.x}" y2="${pointerPos.y}" stroke="#F392A0" stroke-width="2.5" stroke-dasharray="6 4" pointer-events="none"/>`;
+      previewWire = `<line x1="${start.x}" y1="${start.y}" x2="${pointerPos.x}" y2="${pointerPos.y}" stroke="#E86032" stroke-width="2.5" stroke-dasharray="6 4" pointer-events="none"/>`;
     }
 
     const partsSvg = parts.map((p) => window.WokwiParts.renderPartSvg(p, state)).join('');

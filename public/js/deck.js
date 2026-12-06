@@ -62,8 +62,8 @@ window.BelajarDeck = (function () {
     function updateVisuals() {
       const fanOn = tempC >= 30;
       const lampOn = isNight;
-      const fanStroke = fanOn ? '#F392A0' : '#6F6D8A';
-      const lampStroke = lampOn ? '#F7CB7C' : '#6F6D8A';
+      const fanStroke = fanOn ? '#E86032' : '#6B655E';
+      const lampStroke = lampOn ? '#F59E0B' : '#6B655E';
       const fanClass = fanOn ? 'flow-path is-fast' : '';
       const lampClass = lampOn ? 'flow-path' : '';
 
@@ -89,7 +89,7 @@ window.BelajarDeck = (function () {
           <path d="M 152 160 L 210 160 L 210 128 L 222 128" fill="none" stroke="${lampStroke}" stroke-width="3" class="${lampClass}"/>
 
           <!-- Otak ESP32 -->
-          <rect x="224" y="42" width="116" height="136" rx="10" fill="#202030" stroke="#F392A0" stroke-width="2"/>
+          <rect x="224" y="42" width="116" height="136" rx="10" fill="#181716" stroke="#E86032" stroke-width="2"/>
           <rect x="252" y="54" width="60" height="36" rx="3" fill="#9E9B97"/>
           <text x="282" y="76" text-anchor="middle" fill="#181614" font-size="11" font-weight="700">ESP32</text>
           <text x="282" y="114" text-anchor="middle" fill="#EAE6DF" font-family="Consolas, monospace" font-size="10">suhu &gt;= 30 ?</text>
@@ -102,9 +102,9 @@ window.BelajarDeck = (function () {
           <path d="M 340 128 L 368 128 L 368 160 L 404 160" fill="none" stroke="${lampStroke}" stroke-width="3" class="${lampClass}"/>
 
           <!-- Aksi 1: Kipas & Notif -->
-          <rect x="406" y="22" width="138" height="72" rx="8" fill="${fanOn ? '#4C1050' : '#252538'}" stroke="${fanStroke}" stroke-width="1.8"/>
-          <circle cx="436" cy="58" r="15" fill="none" stroke="${fanOn ? '#F392A0' : '#7D7A9C'}" stroke-width="2" stroke-dasharray="${fanOn ? '6 4' : 'none'}"/>
-          <circle cx="436" cy="58" r="4" fill="${fanOn ? '#F392A0' : '#7D7A9C'}"/>
+          <rect x="406" y="22" width="138" height="72" rx="8" fill="${fanOn ? '#382219' : '#252320'}" stroke="${fanStroke}" stroke-width="1.8"/>
+          <circle cx="436" cy="58" r="15" fill="none" stroke="${fanOn ? '#F27E56' : '#7D756C'}" stroke-width="2" stroke-dasharray="${fanOn ? '6 4' : 'none'}"/>
+          <circle cx="436" cy="58" r="4" fill="${fanOn ? '#F27E56' : '#7D756C'}"/>
           <text x="494" y="52" text-anchor="middle" fill="#F4F1EC" font-size="12" font-weight="700">Kipas</text>
           <text x="494" y="72" text-anchor="middle" fill="${fanOn ? '#4ADE80' : '#9A948B'}" font-family="Consolas, monospace" font-size="11.5" font-weight="700">${fanOn ? 'MENYALA' : 'DIAM'}</text>
 
@@ -142,7 +142,7 @@ window.BelajarDeck = (function () {
     function draw() {
       const ledOn = pressed;
       const buzzerOn = pressed && mode === 'alarm';
-      const activeStroke = pressed ? '#F392A0' : '#6F6D8A';
+      const activeStroke = pressed ? '#E86032' : '#6B655E';
       const codeLines = mode === 'led'
         ? [
           'if (digitalRead(4) == HIGH) {',
@@ -179,15 +179,15 @@ window.BelajarDeck = (function () {
         <div class="lab-canvas-stage">
           <svg class="lab-svg" viewBox="0 0 560 156" width="560" height="156" role="img" aria-label="Aliran sinyal dari tombol fisik ke ESP32 lalu menyalakan LED atau buzzer">
             <!-- Hardware Input -->
-            <rect x="18" y="34" width="128" height="88" rx="8" fill="#28283C" stroke="${activeStroke}" stroke-width="1.8"/>
-            <circle cx="82" cy="68" r="18" fill="${pressed ? '#F392A0' : '#353552'}" stroke="#8D8DA6" stroke-width="2"/>
+            <rect x="18" y="34" width="128" height="88" rx="8" fill="#252320" stroke="${activeStroke}" stroke-width="1.8"/>
+            <circle cx="82" cy="68" r="18" fill="${pressed ? '#E86032' : '#3B3733'}" stroke="#8C857B" stroke-width="2"/>
             <text x="82" y="106" text-anchor="middle" fill="#EAE6DF" font-size="11.5" font-weight="600">Tombol (Pin D4)</text>
 
             <line x1="146" y1="78" x2="212" y2="78" stroke="${activeStroke}" stroke-width="3.5" class="${pressed ? 'flow-path' : ''}"/>
             <polygon points="216,78 206,72 206,84" fill="${activeStroke}"/>
 
             <!-- Otak ESP32 -->
-            <rect x="218" y="28" width="124" height="100" rx="10" fill="#202030" stroke="#F392A0" stroke-width="2"/>
+            <rect x="218" y="28" width="124" height="100" rx="10" fill="#181716" stroke="#E86032" stroke-width="2"/>
             <text x="280" y="62" text-anchor="middle" fill="#F4F1EC" font-size="13" font-weight="700">ESP32</text>
             <text x="280" y="84" text-anchor="middle" fill="#BDB6AC" font-family="Consolas, monospace" font-size="10.5">Baca Software</text>
             <text x="280" y="106" text-anchor="middle" fill="${pressed ? '#4ADE80' : '#9A948B'}" font-family="Consolas, monospace" font-size="11" font-weight="700">${pressed ? 'AKTIF (HIGH)' : 'SIAGA (LOW)'}</text>
@@ -196,13 +196,13 @@ window.BelajarDeck = (function () {
             <polygon points="408,78 398,72 398,84" fill="${activeStroke}"/>
 
             <!-- Hardware Output -->
-            <rect x="410" y="20" width="132" height="116" rx="8" fill="#28283C" stroke="${activeStroke}" stroke-width="1.8"/>
+            <rect x="410" y="20" width="132" height="116" rx="8" fill="#252320" stroke="${activeStroke}" stroke-width="1.8"/>
             ${ledOn ? '<circle cx="450" cy="60" r="20" fill="rgba(255,59,48,0.4)"/>' : ''}
             <circle cx="450" cy="60" r="12" fill="${ledOn ? '#FF3B30' : '#6E2B25'}" stroke="#181614" stroke-width="1.5"/>
             <text x="450" y="88" text-anchor="middle" fill="#EAE6DF" font-size="10.5">LED</text>
 
-            ${buzzerOn ? '<circle cx="506" cy="60" r="20" fill="none" stroke="#F392A0" stroke-width="2" stroke-dasharray="4 3"/>' : ''}
-            <circle cx="506" cy="60" r="13" fill="#191927" stroke="${buzzerOn ? '#F392A0' : '#5E5E7C'}" stroke-width="1.8"/>
+            ${buzzerOn ? '<circle cx="506" cy="60" r="20" fill="none" stroke="#E86032" stroke-width="2" stroke-dasharray="4 3"/>' : ''}
+            <circle cx="506" cy="60" r="13" fill="#1B1917" stroke="${buzzerOn ? '#E86032' : '#5E5851'}" stroke-width="1.8"/>
             <circle cx="506" cy="60" r="4" fill="#0B0A0A"/>
             <text x="506" y="88" text-anchor="middle" fill="#EAE6DF" font-size="10.5">${buzzerOn ? 'BIP!' : 'Buzzer'}</text>
             <text x="476" y="118" text-anchor="middle" fill="${pressed ? '#FBBF24' : '#9A948B'}" font-family="Consolas, monospace" font-size="10.5">${buzzerOn ? 'LED + Buzzer ON' : (ledOn ? 'LED ON' : 'Semua Padam')}</text>
@@ -290,7 +290,7 @@ window.BelajarDeck = (function () {
 
           <div class="lang-led-preview">
             <svg viewBox="0 0 150 156" width="150" height="156" aria-hidden="true">
-              <rect width="150" height="156" rx="8" fill="#161623"/>
+              <rect width="150" height="156" rx="8" fill="#0F0E0D"/>
               ${cur.led ? '<circle cx="75" cy="54" r="34" fill="rgba(255,59,48,0.4)"/>' : ''}
               <line x1="65" y1="74" x2="65" y2="104" stroke="#BDB7AE" stroke-width="3"/>
               <line x1="85" y1="74" x2="85" y2="104" stroke="#BDB7AE" stroke-width="3"/>
@@ -378,8 +378,8 @@ window.BelajarDeck = (function () {
                 <g transform="translate(280 110) rotate(90) scale(1.02) translate(-85 -164)">
                   ${boardSvg}
                 </g>
-                <circle cx="${activeZone.x}" cy="${activeZone.y}" r="${activeZone.r}" fill="rgba(243,146,160,0.18)" stroke="#F392A0" stroke-width="2.5" stroke-dasharray="6 4"/>
-                <circle cx="${activeZone.x}" cy="${activeZone.y}" r="5" fill="#F392A0" stroke="#202030" stroke-width="1.5"/>
+                <circle cx="${activeZone.x}" cy="${activeZone.y}" r="${activeZone.r}" fill="rgba(232,96,50,0.18)" stroke="#E86032" stroke-width="2.5" stroke-dasharray="6 4"/>
+                <circle cx="${activeZone.x}" cy="${activeZone.y}" r="5" fill="#E86032" stroke="#181614" stroke-width="1.5"/>
               </svg>`}
         </div>
 

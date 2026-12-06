@@ -19,6 +19,18 @@ window.MoraUI = (function () {
     });
   }
 
+  function syncOpenPositions(ev) {
+    openInstances.forEach((inst) => {
+      if (ev && ev.type === 'scroll' && inst.menu.contains(ev.target)) {
+        return;
+      }
+      inst.positionMenu();
+    });
+  }
+
+  window.addEventListener('resize', syncOpenPositions);
+  window.addEventListener('scroll', syncOpenPositions, true);
+
   document.addEventListener('pointerdown', (ev) => {
     openInstances.forEach((inst) => {
       if (!inst.root.contains(ev.target)) {
@@ -116,6 +128,52 @@ window.MoraUI = (function () {
       });
     }
 
+    function positionMenu() {
+      if (!isOpen) {
+        return;
+      }
+      const rect = trigger.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 12;
+      const gap = 6;
+
+      // Tutup otomatis bila trigger sudah tidak tampak di layar setelah scroll.
+      if (rect.bottom < 0 || rect.top > vh) {
+        close(false);
+        return;
+      }
+
+      menu.style.width = 'auto';
+      menu.style.maxHeight = '300px';
+      const naturalW = Math.ceil(menu.scrollWidth) + 8;
+      const maxAllowedW = Math.max(160, Math.min(340, vw - margin * 2));
+      const menuW = Math.min(Math.max(Math.ceil(rect.width), naturalW, 240), maxAllowedW);
+      menu.style.width = `${menuW}px`;
+
+      let left = rect.left;
+      if (left + menuW > vw - margin) {
+        left = rect.right - menuW;
+      }
+      left = Math.max(margin, Math.min(left, vw - margin - menuW));
+
+      const spaceBelow = vh - rect.bottom - margin - gap;
+      const spaceAbove = rect.top - margin - gap;
+      const contentH = menu.scrollHeight + 4;
+      const openUp = spaceBelow < Math.min(contentH, 240) && spaceAbove > spaceBelow;
+      const availH = openUp ? spaceAbove : spaceBelow;
+      const maxH = Math.max(120, Math.min(300, Math.floor(availH)));
+      const renderedH = Math.min(contentH, maxH);
+      const top = openUp
+        ? Math.max(margin, rect.top - gap - renderedH)
+        : Math.min(vh - margin - renderedH, rect.bottom + gap);
+
+      menu.style.left = `${Math.round(left)}px`;
+      menu.style.top = `${Math.round(top)}px`;
+      menu.style.maxHeight = `${maxH}px`;
+      root.classList.toggle('is-drop-up', openUp);
+    }
+
     function open() {
       closeAllExcept(api);
       isOpen = true;
@@ -123,9 +181,10 @@ window.MoraUI = (function () {
       menu.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       openInstances.add(api);
+      positionMenu();
       const activeBtn = menu.querySelector('[aria-selected="true"]') || menu.querySelector('.mora-select-option');
       if (activeBtn) {
-        activeBtn.focus();
+        activeBtn.focus({ preventScroll: true });
       }
     }
 
@@ -134,12 +193,12 @@ window.MoraUI = (function () {
         return;
       }
       isOpen = false;
-      root.classList.remove('is-open');
+      root.classList.remove('is-open', 'is-drop-up');
       menu.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
       openInstances.delete(api);
       if (restoreFocus) {
-        trigger.focus();
+        trigger.focus({ preventScroll: true });
       }
     }
 
@@ -162,8 +221,10 @@ window.MoraUI = (function () {
 
     const api = {
       root,
+      menu,
       open,
       close,
+      positionMenu,
       getValue: () => currentValue,
       setValue: (val) => {
         currentValue = val;
