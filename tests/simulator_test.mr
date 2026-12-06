@@ -140,3 +140,82 @@ test "save, load, and delete user project roundtrip" {
         fs.remove(test_store)
     }
 }
+
+test "breadboard conducts within same half-column and power rail" {
+    let req = base_req(
+        "ESP32",
+        "void setup() {\n  pinMode(2, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(2, HIGH);\n  delay(400);\n}",
+        [
+            SimPart { id: "bb1", kind: "breadboard", label: "Breadboard", value: 0 },
+            SimPart { id: "res1", kind: "resistor", label: "Resistor 220", value: 220 },
+            SimPart { id: "led1", kind: "led", label: "LED 1", value: 0 }
+        ],
+        [
+            SimWire { from_pin: "esp:D2", to_pin: "bb1:a6" },
+            SimWire { from_pin: "res1:1", to_pin: "bb1:c6" },
+            SimWire { from_pin: "res1:2", to_pin: "bb1:c13" },
+            SimWire { from_pin: "led1:A", to_pin: "bb1:b13" },
+            SimWire { from_pin: "led1:C", to_pin: "bb1:b15" },
+            SimWire { from_pin: "bb1:e15", to_pin: "bb1:bn12" },
+            SimWire { from_pin: "bb1:bn1", to_pin: "esp:GND3" }
+        ]
+    )
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi breadboard harus sukses")
+    assert_eq(len(res.warnings), 0)
+    assert_eq(len(res.final_leds), 1)
+    assert_eq(res.final_leds[0], "led1")
+}
+
+test "breadboard center trench isolates top and bottom halves" {
+    let req = base_req(
+        "ESP32",
+        "void setup() {\n  pinMode(2, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(2, HIGH);\n  delay(400);\n}",
+        [
+            SimPart { id: "bb1", kind: "breadboard", label: "Breadboard", value: 0 },
+            SimPart { id: "led1", kind: "led", label: "LED 1", value: 0 }
+        ],
+        [
+            SimWire { from_pin: "esp:D2", to_pin: "bb1:e10" },
+            SimWire { from_pin: "led1:A", to_pin: "bb1:f10" },
+            SimWire { from_pin: "led1:C", to_pin: "esp:GND2" }
+        ]
+    )
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi tetap berjalan")
+    assert_eq(len(res.final_leds), 0)
+}
+
+test "button wired through breadboard reads HIGH on digitalRead" {
+    var btns: map[str, bool] = {}
+    btns["btn1"] = true
+    let req = SimRequest {
+        board: "ESP32",
+        code: "void setup() {\n  pinMode(4, INPUT);\n  pinMode(2, OUTPUT);\n}\nvoid loop() {\n  int tombol = digitalRead(4);\n  if (tombol == HIGH) {\n    digitalWrite(2, HIGH);\n  } else {\n    digitalWrite(2, LOW);\n  }\n  delay(300);\n}",
+        parts: [
+            SimPart { id: "bb1", kind: "breadboard", label: "Breadboard", value: 0 },
+            SimPart { id: "btn1", kind: "button", label: "Tombol 1", value: 0 },
+            SimPart { id: "res1", kind: "resistor", label: "R1", value: 220 },
+            SimPart { id: "led1", kind: "led", label: "LED 1", value: 0 }
+        ],
+        wires: [
+            SimWire { from_pin: "esp:D4", to_pin: "bb1:a5" },
+            SimWire { from_pin: "btn1:1", to_pin: "bb1:c5" },
+            SimWire { from_pin: "btn1:2", to_pin: "esp:3V3" },
+            SimWire { from_pin: "esp:D2", to_pin: "res1:1" },
+            SimWire { from_pin: "res1:2", to_pin: "led1:A" },
+            SimWire { from_pin: "led1:C", to_pin: "esp:GND2" }
+        ],
+        button_pressed: btns,
+        distance_cm: 30,
+        temp_c: 25,
+        humidity_pct: 55,
+        pot_value: 512,
+        pir_motion: false,
+        light_pct: 60
+    }
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi tombol lewat breadboard harus sukses")
+    assert_eq(len(res.final_leds), 1)
+    assert_eq(res.final_leds[0], "led1")
+}

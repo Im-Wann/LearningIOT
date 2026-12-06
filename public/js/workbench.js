@@ -8,7 +8,7 @@ window.BelajarWorkbench = (function () {
   let projects = [];
   let activeProject = null;
   let activeBoard = 'ESP32';
-  let boardPos = { x: 42, y: 56, rotate: 0 };
+  let boardPos = { x: 56, y: 118, rotate: 0 };
   let zoomLevel = 1;
   let cam = { x: 0, y: 0, w: VIEW_W, h: VIEW_H };
   let parts = [];
@@ -20,7 +20,18 @@ window.BelajarWorkbench = (function () {
   let pointerPos = { x: 0, y: 0 };
   let draggingPart = null;
   let draggingBoard = false;
+  let boardDragOrigRotate = 0;
+  let boardAutoRotated = false;
+  let mountPreviewHoles = new Set();
+  let stripBoardPinMap = {};
+  let boardPinToStrip = {};
+  let mountedBoardPinCount = 0;
   let dragOffset = { x: 0, y: 0 };
+  const MAX_HISTORY = 60;
+  let undoStack = [];
+  let redoStack = [];
+  let dragStartState = null;
+  let lastNudgeHistoryAt = 0;
   let panning = false;
   let panMoved = false;
   let panStartClient = { x: 0, y: 0 };
@@ -125,6 +136,74 @@ window.BelajarWorkbench = (function () {
     return window.WokwiParts.BOARD_CATALOG.some((b) => b.prefix === pref);
   }
 
+  function captureCircuitState() {
+    return {
+      activeBoard,
+      boardPos: { x: boardPos.x, y: boardPos.y, rotate: boardPos.rotate },
+      parts: parts.map((p) => ({ ...p })),
+      wires: wires.map((w) => ({ ...w }))
+    };
+  }
+
+  function circuitStatesEqual(a, b) {
+    return Boolean(a && b) && JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  function pushHistory(snapshot) {
+    const snap = snapshot || captureCircuitState();
+    const top = undoStack[undoStack.length - 1];
+    if (top && circuitStatesEqual(top, snap)) {
+      return;
+    }
+    undoStack.push(snap);
+    if (undoStack.length > MAX_HISTORY) {
+      undoStack.shift();
+    }
+    redoStack = [];
+  }
+
+  function resetHistory() {
+    undoStack = [];
+    redoStack = [];
+    dragStartState = null;
+    lastNudgeHistoryAt = 0;
+  }
+
+  function restoreCircuitState(snap) {
+    activeBoard = snap.activeBoard;
+    boardPos = { ...snap.boardPos };
+    parts = snap.parts.map((p) => ({ ...p }));
+    wires = snap.wires.map((w) => ({ ...w }));
+    wiringFrom = null;
+    selectedWireIdx = -1;
+    mountPreviewHoles = new Set();
+    if (selectedPartId && selectedPartId !== BOARD_ID && !parts.some((p) => p.id === selectedPartId)) {
+      selectedPartId = null;
+    }
+    if (boardSelectApi) {
+      boardSelectApi.setValue(activeBoard);
+    }
+    renderCanvas();
+  }
+
+  function undo() {
+    if (undoStack.length === 0) {
+      return;
+    }
+    const prev = undoStack.pop();
+    redoStack.push(captureCircuitState());
+    restoreCircuitState(prev);
+  }
+
+  function redo() {
+    if (redoStack.length === 0) {
+      return;
+    }
+    const next = redoStack.pop();
+    undoStack.push(captureCircuitState());
+    restoreCircuitState(next);
+  }
+
   function stopPlayback() {
     if (playbackTimer) {
       clearTimeout(playbackTimer);
@@ -158,15 +237,132 @@ window.BelajarWorkbench = (function () {
     return map;
   }
 
+  function getBreadboardHoles() {
+    const holes = [];
+    parts.forEach((part) => {
+      if (part.kind === 'breadboard') {
+        window.WokwiParts.getPartPins(part).forEach((p) => holes.push(p));
+      }
+    });
+    return holes;
+  }
+
+  function getBreadboardContacts() {
+    const bbHoles = getBreadboardHoles();
+    const pluggedHoles = new Set();
+    const contacts = [];
+    if (bbHoles.length === 0) {
+      return { contacts, pluggedHoles };
+    }
+    const candidatePins = window.WokwiParts.getBoardPins(activeBoard, boardPos).slice();
+    parts.forEach((part) => {
+      if (part.kind !== 'breadboard') {
+        window.WokwiParts.getPartPins(part).forEach((p) => candidatePins.push(p));
+      }
+    });
+    for (const pin of candidatePins) {
+      let bestHole = null;
+      let bestDist = Infinity;
+      for (const hole of bbHoles) {
+        const dx = Math.abs(pin.x - hole.x);
+        const dy = Math.abs(pin.y - hole.y);
+        if (dx <= 4 && dy <= 4) {
+          const d = dx + dy;
+          if (d < bestDist) {
+            bestDist = d;
+            bestHole = hole;
+          }
+        }
+      }
+      if (bestHole) {
+        contacts.push({ from_pin: pin.id, to_pin: bestHole.id });
+        pluggedHoles.add(bestHole.id);
+      }
+    }
+    return { contacts, pluggedHoles };
+  }
+
+  function computeEnergizedPins(contacts) {
+    const energized = new Set();
+    const queue = [];
+    const enqueue = (pinId) => {
+      if (pinId && !energized.has(pinId)) {
+        energized.add(pinId);
+        queue.push(pinId);
+      }
+    };
+
+    const allLinks = wires.concat(contacts || []);
+    const adj = new Map();
+    const stripPins = new Map();
+    const addAdj = (a, b) => {
+      if (!adj.has(a)) adj.set(a, []);
+      adj.get(a).push(b);
+    };
+    const registerPin = (pid) => {
+      const strip = window.WokwiParts.getBreadboardStrip(pid, parts);
+      if (strip) {
+        if (!stripPins.has(strip)) stripPins.set(strip, []);
+        stripPins.get(strip).push(pid);
+      }
+    };
+
+    for (const w of allLinks) {
+      addAdj(w.from_pin, w.to_pin);
+      addAdj(w.to_pin, w.from_pin);
+      registerPin(w.from_pin);
+      registerPin(w.to_pin);
+      const checkSeed = (pin) => {
+        if (pin.endsWith(':3V3') || pin.endsWith(':5V')) {
+          enqueue(pin);
+          return;
+        }
+        const segs = pin.split(':');
+        if (segs.length === 2 && isBoardPinPrefix(segs[0])) {
+          const key = segs[1].replace(/^D/, '');
+          if (activePins[key]) enqueue(pin);
+        }
+      };
+      checkSeed(w.from_pin);
+      checkSeed(w.to_pin);
+    }
+
+    const resistorIds = new Set(parts.filter((p) => p.kind === 'resistor').map((p) => p.id));
+    let head = 0;
+    while (head < queue.length && energized.size < 256) {
+      const cur = queue[head];
+      head += 1;
+      for (const next of (adj.get(cur) || [])) {
+        enqueue(next);
+      }
+      const strip = window.WokwiParts.getBreadboardStrip(cur, parts);
+      if (strip && stripPins.has(strip)) {
+        for (const mate of stripPins.get(strip)) {
+          enqueue(mate);
+        }
+      }
+      const idx = cur.indexOf(':');
+      if (idx > 0) {
+        const pid = cur.slice(0, idx);
+        const side = cur.slice(idx + 1);
+        if (resistorIds.has(pid)) {
+          if (side === '1') enqueue(`${pid}:2`);
+          else if (side === '2') enqueue(`${pid}:1`);
+        }
+      }
+    }
+    return energized;
+  }
+
   function wireColorFor(w, isActive) {
     if (isActive) {
       return '#E86032';
     }
     const combo = `${w.from_pin} ${w.to_pin}`.toUpperCase();
-    if (combo.includes('GND') || combo.includes(':C') || combo.includes(':-')) {
+    if (combo.includes('GND') || combo.includes(':C') || combo.includes(':-') || combo.includes(':BN') || combo.includes(':TN')) {
       return '#94A3B8';
     }
-    if (combo.includes('3V3') || combo.includes('5V') || combo.includes('VCC')) {
+    if (combo.includes('3V3') || combo.includes('5V') || combo.includes('VCC') || combo.includes(':TP') || combo.includes(':BP')) {
       return '#EF4444';
     }
     if (combo.includes('TRIG') || combo.includes('ECHO') || combo.includes('DATA') || combo.includes('BTN') || combo.includes('SIG')) {
@@ -175,7 +371,10 @@ window.BelajarWorkbench = (function () {
     return '#F59E0B';
   }
 
-  function isWireEnergized(w) {
+  function isWireEnergized(w, energizedPins) {
+    if (energizedPins && (energizedPins.has(w.from_pin) || energizedPins.has(w.to_pin))) {
+      return true;
+    }
     const checkSide = (pin) => {
       if (pin.endsWith(':3V3') || pin.endsWith(':5V')) {
         return true;
@@ -194,6 +393,9 @@ window.BelajarWorkbench = (function () {
   }
 
   function stepOutFromPin(p, dist) {
+    if (p.side === 'any') {
+      return { x: p.x, y: p.y };
+    }
     if (p.side === 'left') {
       return { x: p.x - dist, y: p.y };
     }
@@ -252,7 +454,7 @@ window.BelajarWorkbench = (function () {
   }
 
   function violatesSideDir(pin, nextPt) {
-    if (!nextPt) {
+    if (!nextPt || pin.side === 'any') {
       return false;
     }
     const dx = nextPt.x - pin.x;
@@ -276,10 +478,10 @@ window.BelajarWorkbench = (function () {
     const b = window.WokwiParts.getBoardBounds(activeBoard, boardPos);
     const obs = [{
       owner: boardPrefix(),
-      left: b.left - 4,
-      top: b.top - 4,
-      right: b.right + 4,
-      bottom: b.bottom + 4
+      left: b.left - 2,
+      top: b.top - 2,
+      right: b.right + 2,
+      bottom: b.bottom + 2
     }];
     parts.forEach((p) => {
       // Breadboard adalah alas papan rakit datar sehingga kabel boleh melintas di atasnya.
@@ -301,6 +503,9 @@ window.BelajarWorkbench = (function () {
   function isStrictOutwardSeg(pin, otherPt) {
     if (!otherPt) {
       return false;
+    }
+    if (pin.side === 'any') {
+      return true;
     }
     if (pin.side === 'top') {
       return otherPt.x === pin.x && otherPt.y < pin.y;
@@ -478,12 +683,20 @@ window.BelajarWorkbench = (function () {
     const delBtn = document.getElementById('btn-delete-selected');
     const autoBtn = document.getElementById('btn-auto-wire');
     const rotBtn = document.getElementById('btn-rotate-selected');
+    const undoBtn = document.getElementById('btn-undo');
+    const redoBtn = document.getElementById('btn-redo');
     const isBoardSel = selectedPartId === BOARD_ID;
     const selPart = isBoardSel ? null : parts.find((p) => p.id === selectedPartId);
     delBtn.disabled = !selPart && selectedWireIdx < 0;
     autoBtn.disabled = !selPart || selPart.kind === 'breadboard';
     if (rotBtn) {
       rotBtn.disabled = !isBoardSel && !selPart;
+    }
+    if (undoBtn) {
+      undoBtn.disabled = undoStack.length === 0;
+    }
+    if (redoBtn) {
+      redoBtn.disabled = redoStack.length === 0;
     }
 
     const selInfo = document.getElementById('canvas-selection-info');
@@ -500,7 +713,9 @@ window.BelajarWorkbench = (function () {
     } else if (isBoardSel) {
       selInfo.textContent = `${activeBoard} (${boardPos.rotate} deg)`;
       if (hudGuide) {
-        hudGuide.textContent = `${activeBoard} terpilih · Panah: geser · R: putar 90°`;
+        hudGuide.textContent = mountedBoardPinCount >= 4
+          ? `${activeBoard} terpasang di Breadboard · Tarik kabel dari baris a/j · R: putar`
+          : `${activeBoard} terpilih · Panah: geser · R: putar 90°`;
       }
     } else if (selPart) {
       selInfo.textContent = `${selPart.label} (${selPart.rotate || 0} deg)`;
@@ -521,12 +736,111 @@ window.BelajarWorkbench = (function () {
     }
   }
 
+  function findEspBreadboardMount(candX, candY, currentRot) {
+    if (activeBoard === 'Arduino Uno') {
+      return null;
+    }
+    const spec = window.WokwiParts.getBoardSpec(activeBoard);
+    const pinCount = spec.leftPins.length;
+    if (pinCount > 30) {
+      return null;
+    }
+    const dragCx = candX + spec.w / 2;
+    const dragCy = candY + spec.h / 2;
+    const curRot = window.WokwiParts.normalizeRotation(currentRot);
+    let bestMount = null;
+    let bestScore = Infinity;
+
+    for (const bb of parts) {
+      if (bb.kind !== 'breadboard') {
+        continue;
+      }
+      const bbBounds = window.WokwiParts.getPartBounds(bb);
+      if (dragCx < bbBounds.left - 20 || dragCx > bbBounds.right + 20 || dragCy < bbBounds.top - 20 || dragCy > bbBounds.bottom + 20) {
+        continue;
+      }
+      const bbRot = window.WokwiParts.normalizeRotation(bb.rotate);
+      const bbHoriz = (bbRot % 180) === 0;
+      const targetRot = bbHoriz
+        ? ((curRot === 90 || curRot === 270) ? curRot : 90)
+        : ((curRot === 0 || curRot === 180) ? curRot : 0);
+
+      const holeByKey = {};
+      window.WokwiParts.getPartPins(bb).forEach((p) => {
+        holeByKey[p.short] = p;
+      });
+      const zeroPins = window.WokwiParts.getBoardPins(activeBoard, { x: 0, y: 0, rotate: targetRot });
+      let minPx = Infinity;
+      let maxPx = -Infinity;
+      let minPy = Infinity;
+      let maxPy = -Infinity;
+      for (const zp of zeroPins) {
+        if (zp.x < minPx) minPx = zp.x;
+        if (zp.x > maxPx) maxPx = zp.x;
+        if (zp.y < minPy) minPy = zp.y;
+        if (zp.y > maxPy) maxPy = zp.y;
+      }
+      const pinsCx = (minPx + maxPx) / 2;
+      const pinsCy = (minPy + maxPy) / 2;
+
+      for (let col = 1; col <= 31 - pinCount; col += 1) {
+        const endCol = col + pinCount - 1;
+        const hB1 = holeByKey[`b${col}`];
+        const hB2 = holeByKey[`b${endCol}`];
+        const hI1 = holeByKey[`i${col}`];
+        const hI2 = holeByKey[`i${endCol}`];
+        if (!hB1 || !hB2 || !hI1 || !hI2) {
+          continue;
+        }
+        const slotCx = (hB1.x + hB2.x + hI1.x + hI2.x) / 4;
+        const slotCy = (hB1.y + hB2.y + hI1.y + hI2.y) / 4;
+        const trenchDist = bbHoriz ? Math.abs(dragCy - slotCy) : Math.abs(dragCx - slotCx);
+        if (trenchDist > 64) {
+          continue;
+        }
+        const score = (dragCx - slotCx) ** 2 + (dragCy - slotCy) ** 2;
+        if (score < bestScore) {
+          bestScore = score;
+          const previewHoles = new Set();
+          for (let c = col; c <= endCol; c += 1) {
+            previewHoles.add(`${bb.id}:b${c}`);
+            previewHoles.add(`${bb.id}:i${c}`);
+          }
+          bestMount = {
+            x: Math.round(slotCx - pinsCx),
+            y: Math.round(slotCy - pinsCy),
+            rotate: targetRot,
+            bbId: bb.id,
+            previewHoles
+          };
+        }
+      }
+    }
+    return bestMount;
+  }
+
   function renderCanvas() {
     const host = document.getElementById('circuit-canvas');
     const pinMap = allPinCoords();
+    const { contacts, pluggedHoles } = getBreadboardContacts();
+    stripBoardPinMap = {};
+    boardPinToStrip = {};
+    for (const c of contacts) {
+      if (isBoardPinPrefix(pinIdOwner(c.from_pin))) {
+        const strip = window.WokwiParts.getBreadboardStrip(c.to_pin, parts);
+        if (strip) {
+          stripBoardPinMap[strip] = c.from_pin;
+          boardPinToStrip[c.from_pin] = strip;
+        }
+      }
+    }
+    mountedBoardPinCount = Object.keys(boardPinToStrip).length;
+    const energizedPins = computeEnergizedPins(contacts);
     const state = {
       selectedPartId,
       wiringFrom,
+      pluggedHoles,
+      mountPreviewHoles,
       litLeds,
       activeBuzzers,
       activeRelays,
@@ -547,7 +861,7 @@ window.BelajarWorkbench = (function () {
       if (!a || !b) {
         return '';
       }
-      const energized = isWireEnergized(w);
+      const energized = isWireEnergized(w, energizedPins);
       const selected = idx === selectedWireIdx;
       const stroke = selected ? '#FFFFFF' : wireColorFor(w, energized);
       const pathD = buildWirePath(a, b, idx, wireObstacles);
@@ -632,8 +946,13 @@ window.BelajarWorkbench = (function () {
     if (!tip || !pt) {
       return;
     }
-    txt.textContent = pinId;
-    const width = Math.max(66, pinId.length * 8 + 18);
+    const bbStrip = window.WokwiParts.getBreadboardStrip(pinId, parts);
+    const mountedPin = bbStrip ? stripBoardPinMap[bbStrip] : '';
+    const displayLabel = mountedPin
+      ? `${pinId} -> ${mountedPin}`
+      : (pt.railLabel ? `${pinId} (${pt.railLabel})` : pinId);
+    txt.textContent = displayLabel;
+    const width = Math.max(66, displayLabel.length * 7.6 + 18);
     bg.setAttribute('width', String(width));
     const tx = Math.min(cam.x + cam.w - width - 8, Math.max(cam.x + 8, pt.x - width / 2));
     const ty = Math.max(cam.y + 8, pt.y - 34);
@@ -664,6 +983,7 @@ window.BelajarWorkbench = (function () {
       (w) => (w.from_pin === wiringFrom && w.to_pin === pinId) || (w.from_pin === pinId && w.to_pin === wiringFrom)
     );
     if (!exists) {
+      pushHistory();
       wires.push({ from_pin: wiringFrom, to_pin: pinId, color: 'signal' });
     }
     wiringFrom = null;
@@ -678,10 +998,27 @@ window.BelajarWorkbench = (function () {
 
     svg.querySelectorAll('.pin-group').forEach((g) => {
       const pid = g.dataset.pinId;
-      g.addEventListener('pointerenter', () => showPinTooltip(svg, pid, g));
-      g.addEventListener('focus', () => showPinTooltip(svg, pid, g));
-      g.addEventListener('pointerleave', () => hidePinTooltip(svg));
-      g.addEventListener('blur', () => hidePinTooltip(svg));
+      const showHover = () => {
+        showPinTooltip(svg, pid, g);
+        const strip = boardPinToStrip[pid];
+        if (strip) {
+          svg.querySelectorAll(`.bb-hole[data-bb-net="${CSS.escape(strip)}"]`).forEach((el) => {
+            el.classList.add('is-net-hover');
+          });
+        }
+      };
+      const clearHover = () => {
+        hidePinTooltip(svg);
+        if (boardPinToStrip[pid]) {
+          svg.querySelectorAll('.bb-hole.is-net-hover').forEach((el) => {
+            el.classList.remove('is-net-hover');
+          });
+        }
+      };
+      g.addEventListener('pointerenter', showHover);
+      g.addEventListener('focus', showHover);
+      g.addEventListener('pointerleave', clearHover);
+      g.addEventListener('blur', clearHover);
       // Cegah browser menggeser scrollbar saat klik pin dengan mouse/sentuhan.
       g.addEventListener('pointerdown', (ev) => {
         ev.preventDefault();
@@ -751,9 +1088,13 @@ window.BelajarWorkbench = (function () {
         ev.preventDefault();
         ev.stopPropagation();
         blurActiveInput();
+        dragStartState = captureCircuitState();
         selectedPartId = BOARD_ID;
         selectedWireIdx = -1;
         draggingBoard = true;
+        boardDragOrigRotate = boardPos.rotate;
+        boardAutoRotated = false;
+        mountPreviewHoles = new Set();
         draggingPart = null;
         panning = false;
         const pt = svgPoint(svg, ev.clientX, ev.clientY);
@@ -765,18 +1106,19 @@ window.BelajarWorkbench = (function () {
     svg.querySelectorAll('.part-node').forEach((node) => {
       const pid = node.dataset.partId;
       node.addEventListener('pointerdown', (ev) => {
-        if (ev.target.closest('.pin-group') || ev.target.closest('.part-button-cap') || ev.target.closest('.part-pir-dome')) {
+        if (ev.target.closest('.pin-group') || ev.target.closest('.bb-hole') || ev.target.closest('.part-button-cap') || ev.target.closest('.part-pir-dome')) {
           return;
         }
         ev.preventDefault();
         ev.stopPropagation();
         blurActiveInput();
-        selectedPartId = pid;
-        selectedWireIdx = -1;
         const p = parts.find((item) => item.id === pid);
         if (!p) {
           return;
         }
+        dragStartState = captureCircuitState();
+        selectedPartId = pid;
+        selectedWireIdx = -1;
         const pt = svgPoint(svg, ev.clientX, ev.clientY);
         draggingPart = p;
         draggingBoard = false;
@@ -786,7 +1128,38 @@ window.BelajarWorkbench = (function () {
       });
     });
 
+    svg.addEventListener('pointerover', (ev) => {
+      const hole = ev.target.closest('.bb-hole');
+      if (!hole) {
+        return;
+      }
+      const net = hole.dataset.bbNet;
+      if (net) {
+        svg.querySelectorAll(`.bb-hole[data-bb-net="${CSS.escape(net)}"]`).forEach((el) => {
+          el.classList.add('is-net-hover');
+        });
+      }
+      showPinTooltip(svg, hole.dataset.pinId, hole);
+    });
+
+    svg.addEventListener('pointerout', (ev) => {
+      const hole = ev.target.closest('.bb-hole');
+      if (!hole) {
+        return;
+      }
+      svg.querySelectorAll('.bb-hole.is-net-hover').forEach((el) => {
+        el.classList.remove('is-net-hover');
+      });
+      hidePinTooltip(svg);
+    });
+
     svg.addEventListener('pointerdown', (ev) => {
+      const hole = ev.target.closest('.bb-hole');
+      if (hole) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
       if (ev.target === svg || ev.target.id === 'canvas-bg-rect') {
         ev.preventDefault();
         blurActiveInput();
@@ -798,6 +1171,16 @@ window.BelajarWorkbench = (function () {
         panStartCam = { x: cam.x, y: cam.y };
         svg.classList.add('is-panning');
       }
+    });
+
+    svg.addEventListener('click', (ev) => {
+      const hole = ev.target.closest('.bb-hole');
+      if (!hole) {
+        return;
+      }
+      ev.preventDefault();
+      ev.stopPropagation();
+      handlePinClick(hole.dataset.pinId);
     });
 
     svg.querySelectorAll('.wire-group').forEach((wg) => {
@@ -816,6 +1199,7 @@ window.BelajarWorkbench = (function () {
       });
       wg.addEventListener('keydown', (ev) => {
         if (ev.key === 'Delete' || ev.key === 'Backspace') {
+          pushHistory();
           wires.splice(wIdx, 1);
           selectedWireIdx = -1;
           renderCanvas();
@@ -843,10 +1227,18 @@ window.BelajarWorkbench = (function () {
 
   function rotateSelected() {
     if (selectedPartId === BOARD_ID || !selectedPartId) {
+      pushHistory();
       selectedPartId = BOARD_ID;
       selectedWireIdx = -1;
-      boardPos.rotate = window.WokwiParts.normalizeRotation(boardPos.rotate + 90);
-      keepBoxInView(boardPos, window.WokwiParts.getBoardBounds(activeBoard, boardPos));
+      const nextRot = window.WokwiParts.normalizeRotation(boardPos.rotate + 90);
+      boardPos.rotate = nextRot;
+      const mount = findEspBreadboardMount(boardPos.x, boardPos.y, nextRot);
+      if (mount && mount.rotate === nextRot) {
+        boardPos.x = mount.x;
+        boardPos.y = mount.y;
+      } else {
+        keepBoxInView(boardPos, window.WokwiParts.getBoardBounds(activeBoard, boardPos));
+      }
       renderCanvas();
       return;
     }
@@ -854,6 +1246,7 @@ window.BelajarWorkbench = (function () {
     if (!p) {
       return;
     }
+    pushHistory();
     p.rotate = window.WokwiParts.normalizeRotation((p.rotate || 0) + 90);
     keepBoxInView(p, window.WokwiParts.getPartBounds(p));
     renderCanvas();
@@ -861,6 +1254,10 @@ window.BelajarWorkbench = (function () {
 
   function nudgeSelected(dx, dy) {
     if (selectedPartId === BOARD_ID) {
+      if (Date.now() - lastNudgeHistoryAt > 400) {
+        pushHistory();
+      }
+      lastNudgeHistoryAt = Date.now();
       boardPos.x = Math.max(-220, Math.min(920, boardPos.x + dx));
       boardPos.y = Math.max(-180, Math.min(620, boardPos.y + dy));
       renderCanvas();
@@ -868,6 +1265,10 @@ window.BelajarWorkbench = (function () {
     }
     const p = parts.find((item) => item.id === selectedPartId);
     if (p) {
+      if (Date.now() - lastNudgeHistoryAt > 400) {
+        pushHistory();
+      }
+      lastNudgeHistoryAt = Date.now();
       p.x = Math.max(-260, Math.min(1080, p.x + dx));
       p.y = Math.max(-180, Math.min(720, p.y + dy));
       renderCanvas();
@@ -933,6 +1334,7 @@ window.BelajarWorkbench = (function () {
       rotate: 0,
       color: color || 'standard'
     };
+    pushHistory();
     parts.push(newPart);
     selectedPartId = newId;
     selectedWireIdx = -1;
@@ -963,9 +1365,10 @@ window.BelajarWorkbench = (function () {
 
   function autoWireSelected() {
     const p = parts.find((item) => item.id === selectedPartId);
-    if (!p) {
+    if (!p || p.kind === 'breadboard') {
       return;
     }
+    pushHistory();
     const prefix = boardPrefix();
     const gnd = `${prefix}:GND2`;
     const pwr = activeBoard === 'Arduino Uno' ? 'uno:5V' : 'esp:3V3';
@@ -1053,12 +1456,14 @@ window.BelajarWorkbench = (function () {
 
   function deleteSelected() {
     if (selectedWireIdx >= 0) {
+      pushHistory();
       wires.splice(selectedWireIdx, 1);
       selectedWireIdx = -1;
       renderCanvas();
       return;
     }
     if (selectedPartId && selectedPartId !== BOARD_ID) {
+      pushHistory();
       const removed = selectedPartId;
       parts = parts.filter((p) => p.id !== removed);
       wires = wires.filter((w) => !w.from_pin.startsWith(`${removed}:`) && !w.to_pin.startsWith(`${removed}:`));
@@ -1150,6 +1555,9 @@ window.BelajarWorkbench = (function () {
 
   function setBoard(boardId) {
     const spec = window.WokwiParts.getBoardSpec(boardId);
+    if (spec.id !== activeBoard) {
+      pushHistory();
+    }
     activeBoard = spec.id;
     remapBoardWires(activeBoard);
     if (boardSelectApi) {
@@ -1177,7 +1585,18 @@ window.BelajarWorkbench = (function () {
       const suffix = id.match(/\d{1,6}$/)?.[0];
       if (suffix) partCounter = Math.max(partCounter, Number(suffix));
     }
-    wires = (saved.wires || []).map((w) => ({ ...w }));
+    const bbIds = new Set(parts.filter((p) => p.kind === 'breadboard').map((p) => p.id));
+    const remapBb = (pinId) => {
+      const segs = String(pinId || '').split(':');
+      return segs.length === 2 && bbIds.has(segs[0])
+        ? window.WokwiParts.remapLegacyBreadboardPin(pinId)
+        : pinId;
+    };
+    wires = (saved.wires || []).map((w) => ({
+      ...w,
+      from_pin: remapBb(w.from_pin),
+      to_pin: remapBb(w.to_pin)
+    }));
     buttonPressed = {};
     selectedPartId = null;
     selectedWireIdx = -1;
@@ -1196,6 +1615,7 @@ window.BelajarWorkbench = (function () {
     document.getElementById('step-explainer-text').textContent = `"${saved.title}" siap dijalankan.`;
 
     clearSerial();
+    resetHistory();
     renderHints(0);
     renderCanvas();
   }
@@ -1257,6 +1677,7 @@ window.BelajarWorkbench = (function () {
     document.getElementById('step-explainer-text').textContent = 'Siap dijalankan di Mora.';
 
     clearSerial();
+    resetHistory();
     renderHints(0);
     renderCanvas();
   }
@@ -1270,11 +1691,22 @@ window.BelajarWorkbench = (function () {
     errBox.hidden = true;
     warnBox.hidden = true;
 
+    const { contacts } = getBreadboardContacts();
+    const wireSeen = new Set();
+    const mergedWires = [];
+    for (const w of wires.concat(contacts)) {
+      const key = w.from_pin < w.to_pin ? `${w.from_pin}|${w.to_pin}` : `${w.to_pin}|${w.from_pin}`;
+      if (!wireSeen.has(key) && mergedWires.length < 200) {
+        wireSeen.add(key);
+        mergedWires.push({ from_pin: w.from_pin, to_pin: w.to_pin });
+      }
+    }
+
     const payload = {
       board: activeBoard,
       code: document.getElementById('code-editor').value,
       parts: parts.map((p) => ({ id: p.id, kind: p.kind, label: p.label, value: 0 })),
-      wires: wires.map((w) => ({ from_pin: w.from_pin, to_pin: w.to_pin })),
+      wires: mergedWires,
       button_pressed: buttonPressed,
       distance_cm: Number(document.getElementById('slider-distance').value),
       temp_c: Number(document.getElementById('slider-temp').value),
@@ -1498,6 +1930,14 @@ window.BelajarWorkbench = (function () {
     setKitOpen(false);
     renderKitSidebar();
 
+    const undoBtn = document.getElementById('btn-undo');
+    if (undoBtn) {
+      undoBtn.addEventListener('click', undo);
+    }
+    const redoBtn = document.getElementById('btn-redo');
+    if (redoBtn) {
+      redoBtn.addEventListener('click', redo);
+    }
     const rotBtn = document.getElementById('btn-rotate-selected');
     if (rotBtn) {
       rotBtn.addEventListener('click', rotateSelected);
@@ -1517,6 +1957,9 @@ window.BelajarWorkbench = (function () {
     document.getElementById('btn-auto-wire').addEventListener('click', autoWireSelected);
     document.getElementById('btn-delete-selected').addEventListener('click', deleteSelected);
     document.getElementById('btn-clear-wires').addEventListener('click', () => {
+      if (wires.length > 0) {
+        pushHistory();
+      }
       wires = [];
       selectedWireIdx = -1;
       wiringFrom = null;
@@ -1647,9 +2090,15 @@ window.BelajarWorkbench = (function () {
         selectedWireIdx = -1;
         wiringFrom = null;
       }
+      if (dragStartState && !circuitStatesEqual(dragStartState, captureCircuitState())) {
+        pushHistory(dragStartState);
+      }
+      dragStartState = null;
       const hadActive = Boolean(draggingPart || draggingBoard || panning);
       draggingPart = null;
       draggingBoard = false;
+      boardAutoRotated = false;
+      mountPreviewHoles = new Set();
       panning = false;
       if (hadActive) {
         renderCanvas();
@@ -1666,17 +2115,68 @@ window.BelajarWorkbench = (function () {
       }
       const pt = svgPoint(svg, ev.clientX, ev.clientY);
       pointerPos = pt;
+      const snapToBreadboard = (entityPins, baseX, baseY, candX, candY) => {
+        const bbHoles = getBreadboardHoles();
+        if (bbHoles.length === 0 || entityPins.length === 0) {
+          return null;
+        }
+        let best = null;
+        let bestDist = Infinity;
+        for (const pin of entityPins) {
+          const px = candX + (pin.x - baseX);
+          const py = candY + (pin.y - baseY);
+          for (const hole of bbHoles) {
+            const dx = Math.abs(px - hole.x);
+            const dy = Math.abs(py - hole.y);
+            if (dx <= 10 && dy <= 10 && dx + dy < bestDist) {
+              bestDist = dx + dy;
+              best = { x: Math.round(candX + (hole.x - px)), y: Math.round(candY + (hole.y - py)) };
+            }
+          }
+        }
+        return best;
+      };
+
       if (draggingBoard) {
-        boardPos.x = Math.max(-220, Math.min(920, Math.round(pt.x - dragOffset.x)));
-        boardPos.y = Math.max(-180, Math.min(620, Math.round(pt.y - dragOffset.y)));
+        let nextX = Math.max(-220, Math.min(920, pt.x - dragOffset.x));
+        let nextY = Math.max(-180, Math.min(620, pt.y - dragOffset.y));
+        if (!ev.shiftKey) {
+          const checkRot = boardAutoRotated ? boardPos.rotate : boardDragOrigRotate;
+          const mount = findEspBreadboardMount(nextX, nextY, checkRot);
+          if (mount) {
+            nextX = mount.x;
+            nextY = mount.y;
+            if (mount.rotate !== boardDragOrigRotate) {
+              boardAutoRotated = true;
+            }
+            boardPos.rotate = mount.rotate;
+            mountPreviewHoles = mount.previewHoles;
+          } else {
+            mountPreviewHoles = new Set();
+            if (boardAutoRotated) {
+              boardPos.rotate = boardDragOrigRotate;
+              boardAutoRotated = false;
+            }
+          }
+        } else {
+          mountPreviewHoles = new Set();
+        }
+        boardPos.x = Math.round(nextX);
+        boardPos.y = Math.round(nextY);
         renderCanvas();
       } else if (draggingPart) {
         let nextX = Math.max(-260, Math.min(1080, pt.x - dragOffset.x));
         let nextY = Math.max(-180, Math.min(720, pt.y - dragOffset.y));
         if (!ev.shiftKey) {
-          const firstPin = window.WokwiParts.getPartPins(draggingPart)[0];
-          if (firstPin) {
-            const pinOffsetY = firstPin.y - draggingPart.y;
+          const partPins = window.WokwiParts.getPartPins(draggingPart);
+          const snapped = draggingPart.kind !== 'breadboard'
+            ? snapToBreadboard(partPins, draggingPart.x, draggingPart.y, nextX, nextY)
+            : null;
+          if (snapped) {
+            nextX = snapped.x;
+            nextY = snapped.y;
+          } else if (partPins[0]) {
+            const pinOffsetY = partPins[0].y - draggingPart.y;
             const boardPins = window.WokwiParts.getBoardPins(activeBoard, boardPos);
             for (const bp of boardPins) {
               if (Math.abs((nextY + pinOffsetY) - bp.y) <= 6) {
@@ -1742,7 +2242,28 @@ window.BelajarWorkbench = (function () {
         || active.tagName === 'SELECT'
         || active.isContentEditable
       );
-      if (inEditable || ev.ctrlKey || ev.metaKey || ev.altKey) {
+      if (inEditable) {
+        return;
+      }
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+        const k = ev.key.toLowerCase();
+        if (k === 'z') {
+          ev.preventDefault();
+          if (ev.shiftKey) {
+            redo();
+          } else {
+            undo();
+          }
+          return;
+        }
+        if (k === 'y') {
+          ev.preventDefault();
+          redo();
+          return;
+        }
+        return;
+      }
+      if (ev.altKey) {
         return;
       }
 
