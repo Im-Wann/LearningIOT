@@ -47,7 +47,7 @@ fn starter_projects() -> ProjectList {
         board: "ESP32",
         summary: "Sambungkan pin D2 ke Resistor 220 Ohm dan LED yang tertancap di Breadboard lalu pulang lewat rel biru (-) ke GND.",
         parts: [
-            StarterPart { id: "bb1", kind: "breadboard", label: "Breadboard", x: 248, y: 120, color: "standard" },
+            StarterPart { id: "bb1", kind: "breadboard", label: "Mini Breadboard", x: 248, y: 120, color: "standard" },
             StarterPart { id: "res1", kind: "resistor", label: "Resistor 220", x: 330, y: 180, color: "standard" },
             StarterPart { id: "led1", kind: "led", label: "LED 1", x: 400, y: 120, color: "red" }
         ],

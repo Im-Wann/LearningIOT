@@ -219,3 +219,29 @@ test "button wired through breadboard reads HIGH on digitalRead" {
     assert_eq(len(res.final_leds), 1)
     assert_eq(res.final_leds[0], "led1")
 }
+
+test "large breadboard conducts on high columns and extended power rails" {
+    let req = base_req(
+        "ESP32",
+        "void setup() {\n  pinMode(2, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(2, HIGH);\n  delay(400);\n}",
+        [
+            SimPart { id: "bbl1", kind: "breadboard-large", label: "Large Breadboard", value: 0 },
+            SimPart { id: "res1", kind: "resistor", label: "Resistor 220", value: 220 },
+            SimPart { id: "led1", kind: "led", label: "LED 1", value: 0 }
+        ],
+        [
+            SimWire { from_pin: "esp:D2", to_pin: "bbl1:a53" },
+            SimWire { from_pin: "res1:1", to_pin: "bbl1:c53" },
+            SimWire { from_pin: "res1:2", to_pin: "bbl1:c60" },
+            SimWire { from_pin: "led1:A", to_pin: "bbl1:b60" },
+            SimWire { from_pin: "led1:C", to_pin: "bbl1:b62" },
+            SimWire { from_pin: "bbl1:e62", to_pin: "bbl1:bn48" },
+            SimWire { from_pin: "bbl1:bn1", to_pin: "esp:GND3" }
+        ]
+    )
+    let res = simulate_sketch(req)
+    assert(res.ok, "simulasi large breadboard harus sukses")
+    assert_eq(len(res.warnings), 0)
+    assert_eq(len(res.final_leds), 1)
+    assert_eq(res.final_leds[0], "led1")
+}

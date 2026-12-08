@@ -240,7 +240,7 @@ window.BelajarWorkbench = (function () {
   function getBreadboardHoles() {
     const holes = [];
     parts.forEach((part) => {
-      if (part.kind === 'breadboard') {
+      if (window.WokwiParts.isBreadboardKind(part.kind)) {
         window.WokwiParts.getPartPins(part).forEach((p) => holes.push(p));
       }
     });
@@ -256,7 +256,7 @@ window.BelajarWorkbench = (function () {
     }
     const candidatePins = window.WokwiParts.getBoardPins(activeBoard, boardPos).slice();
     parts.forEach((part) => {
-      if (part.kind !== 'breadboard') {
+      if (!window.WokwiParts.isBreadboardKind(part.kind)) {
         window.WokwiParts.getPartPins(part).forEach((p) => candidatePins.push(p));
       }
     });
@@ -485,7 +485,7 @@ window.BelajarWorkbench = (function () {
     }];
     parts.forEach((p) => {
       // Breadboard adalah alas papan rakit datar sehingga kabel boleh melintas di atasnya.
-      if (p.kind === 'breadboard') {
+      if (window.WokwiParts.isBreadboardKind(p.kind)) {
         return;
       }
       const pb = window.WokwiParts.getPartBounds(p);
@@ -688,7 +688,7 @@ window.BelajarWorkbench = (function () {
     const isBoardSel = selectedPartId === BOARD_ID;
     const selPart = isBoardSel ? null : parts.find((p) => p.id === selectedPartId);
     delBtn.disabled = !selPart && selectedWireIdx < 0;
-    autoBtn.disabled = !selPart || selPart.kind === 'breadboard';
+    autoBtn.disabled = !selPart || window.WokwiParts.isBreadboardKind(selPart.kind);
     if (rotBtn) {
       rotBtn.disabled = !isBoardSel && !selPart;
     }
@@ -752,7 +752,11 @@ window.BelajarWorkbench = (function () {
     let bestScore = Infinity;
 
     for (const bb of parts) {
-      if (bb.kind !== 'breadboard') {
+      if (!window.WokwiParts.isBreadboardKind(bb.kind)) {
+        continue;
+      }
+      const bbCols = window.WokwiParts.getBreadboardSpec(bb.kind).cols;
+      if (pinCount > bbCols) {
         continue;
       }
       const bbBounds = window.WokwiParts.getPartBounds(bb);
@@ -783,7 +787,7 @@ window.BelajarWorkbench = (function () {
       const pinsCx = (minPx + maxPx) / 2;
       const pinsCy = (minPy + maxPy) / 2;
 
-      for (let col = 1; col <= 31 - pinCount; col += 1) {
+      for (let col = 1; col <= bbCols + 1 - pinCount; col += 1) {
         const endCol = col + pinCount - 1;
         const hB1 = holeByKey[`b${col}`];
         const hB2 = holeByKey[`b${endCol}`];
@@ -883,11 +887,11 @@ window.BelajarWorkbench = (function () {
     }
 
     const breadboardsSvg = parts
-      .filter((p) => p.kind === 'breadboard')
+      .filter((p) => window.WokwiParts.isBreadboardKind(p.kind))
       .map((p) => window.WokwiParts.renderPartSvg(p, state))
       .join('');
     const partsSvg = parts
-      .filter((p) => p.kind !== 'breadboard')
+      .filter((p) => !window.WokwiParts.isBreadboardKind(p.kind))
       .map((p) => window.WokwiParts.renderPartSvg(p, state))
       .join('');
 
@@ -1318,7 +1322,9 @@ window.BelajarWorkbench = (function () {
       relay: 'rel',
       pir: 'pir',
       ldr: 'ldr',
-      breadboard: 'bb'
+      breadboard: 'bb',
+      'breadboard-medium': 'bbm',
+      'breadboard-large': 'bbl'
     };
     const idPrefix = idMap[kind] || kind;
     const newId = `${idPrefix}${partCounter}`;
@@ -1365,7 +1371,7 @@ window.BelajarWorkbench = (function () {
 
   function autoWireSelected() {
     const p = parts.find((item) => item.id === selectedPartId);
-    if (!p || p.kind === 'breadboard') {
+    if (!p || window.WokwiParts.isBreadboardKind(p.kind)) {
       return;
     }
     pushHistory();
@@ -1585,7 +1591,7 @@ window.BelajarWorkbench = (function () {
       const suffix = id.match(/\d{1,6}$/)?.[0];
       if (suffix) partCounter = Math.max(partCounter, Number(suffix));
     }
-    const bbIds = new Set(parts.filter((p) => p.kind === 'breadboard').map((p) => p.id));
+    const bbIds = new Set(parts.filter((p) => window.WokwiParts.isBreadboardKind(p.kind)).map((p) => p.id));
     const remapBb = (pinId) => {
       const segs = String(pinId || '').split(':');
       return segs.length === 2 && bbIds.has(segs[0])
@@ -2169,7 +2175,7 @@ window.BelajarWorkbench = (function () {
         let nextY = Math.max(-180, Math.min(720, pt.y - dragOffset.y));
         if (!ev.shiftKey) {
           const partPins = window.WokwiParts.getPartPins(draggingPart);
-          const snapped = draggingPart.kind !== 'breadboard'
+          const snapped = !window.WokwiParts.isBreadboardKind(draggingPart.kind)
             ? snapToBreadboard(partPins, draggingPart.x, draggingPart.y, nextX, nextY)
             : null;
           if (snapped) {

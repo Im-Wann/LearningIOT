@@ -131,6 +131,10 @@ fn neighbors_of(pin_id: str, wires: list[SimWire]) -> list[str] {
     return out
 }
 
+fn is_breadboard_kind(kind: str) -> bool {
+    return kind == "breadboard" || kind == "breadboard-medium" || kind == "breadboard-large"
+}
+
 fn breadboard_strip_key(pin_id: str, parts: list[SimPart]) -> str {
     let segs = str.split(pin_id, ":")
     if len(segs) != 2 {
@@ -140,7 +144,7 @@ fn breadboard_strip_key(pin_id: str, parts: list[SimPart]) -> str {
     let hole = segs[1]
     var is_bb = false
     for p in parts {
-        if p.id == pid && p.kind == "breadboard" {
+        if p.id == pid && is_breadboard_kind(p.kind) {
             is_bb = true
         }
     }
@@ -166,7 +170,7 @@ fn breadboard_strip_key(pin_id: str, parts: list[SimPart]) -> str {
         let row = str.lower(str.slice(hole, 0, 1))
         let col_str = str.slice(hole, 1, len(hole))
         let col_num = parse_int_safe(col_str, 0)
-        if col_num >= 1 && col_num <= 30 {
+        if col_num >= 1 && col_num <= 63 {
             if row == "a" || row == "b" || row == "c" || row == "d" || row == "e" {
                 return pid + ":STRIP_T" + str(col_num)
             }

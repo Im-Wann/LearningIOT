@@ -104,7 +104,9 @@ window.WokwiParts = (function () {
   ];
 
   const KIT_CATALOG = [
-    { kind: 'breadboard', color: 'standard', label: 'Breadboard', swatch: '#EAE5DC', group: 'Dasar' },
+    { kind: 'breadboard', color: 'standard', label: 'Mini Breadboard', swatch: '#EAE5DC', group: 'Dasar' },
+    { kind: 'breadboard-medium', color: 'standard', label: 'Medium Breadboard', swatch: '#EAE5DC', group: 'Dasar' },
+    { kind: 'breadboard-large', color: 'standard', label: 'Large Breadboard', swatch: '#EAE5DC', group: 'Dasar' },
     { kind: 'resistor', color: 'standard', label: 'Resistor 220', swatch: '#C8A981', group: 'Dasar' },
     { kind: 'led', color: 'red', label: 'LED Merah', swatch: '#DC2626', group: 'Output' },
     { kind: 'led', color: 'amber', label: 'LED Kuning', swatch: '#D97706', group: 'Output' },
@@ -140,16 +142,33 @@ window.WokwiParts = (function () {
     pir: { w: 80, h: 84 },
     ldr: { w: 60, h: 68 },
     pot: { w: 72, h: 78 },
-    breadboard: { w: 400, h: 228 }
+    breadboard: { w: 400, h: 228 },
+    'breadboard-medium': { w: 580, h: 228 },
+    'breadboard-large': { w: 796, h: 228 }
   };
 
-  // Tata letak lubang breadboard half-size 400 tie-point standar Wokwi (pitch 12px).
-  const BREADBOARD_HOLES = (function () {
+  const BREADBOARD_SPECS = {
+    breadboard: { cols: 30, railGroups: 5, w: 400, h: 228 },
+    'breadboard-medium': { cols: 45, railGroups: 7, w: 580, h: 228 },
+    'breadboard-large': { cols: 63, railGroups: 10, w: 796, h: 228 }
+  };
+
+  function isBreadboardKind(kind) {
+    return Boolean(BREADBOARD_SPECS[kind]);
+  }
+
+  function getBreadboardSpec(kind) {
+    return BREADBOARD_SPECS[kind] || BREADBOARD_SPECS.breadboard;
+  }
+
+  function buildBreadboardHoles(cols, railGroups) {
     const holes = [];
-    for (let g = 0; g < 5; g += 1) {
+    const railSpan = railGroups * 6 - 1;
+    const railStartCol = (cols - railSpan) / 2;
+    for (let g = 0; g < railGroups; g += 1) {
       for (let i = 0; i < 5; i += 1) {
         const idx = g * 5 + i + 1;
-        const hx = Math.round(26 + (0.5 + g * 6 + i) * 12);
+        const hx = Math.round(26 + (railStartCol + g * 6 + i) * 12);
         holes.push({ key: `tp${idx}`, strip: 'tp', railLabel: '+ Atas', x: hx, y: 18 });
         holes.push({ key: `tn${idx}`, strip: 'tn', railLabel: '- Atas', x: hx, y: 30 });
         holes.push({ key: `bp${idx}`, strip: 'bp', railLabel: '+ Bawah', x: hx, y: 198 });
@@ -170,7 +189,7 @@ window.WokwiParts = (function () {
       { name: 'i', y: 162 },
       { name: 'j', y: 174 }
     ];
-    for (let col = 1; col <= 30; col += 1) {
+    for (let col = 1; col <= cols; col += 1) {
       const hx = 26 + (col - 1) * 12;
       topRows.forEach((r) => {
         holes.push({ key: `${r.name}${col}`, strip: `t${col}`, railLabel: '', x: hx, y: r.y });
@@ -180,7 +199,16 @@ window.WokwiParts = (function () {
       });
     }
     return holes;
-  }());
+  }
+
+  const BREADBOARD_HOLES_BY_KIND = {
+    breadboard: buildBreadboardHoles(30, 5),
+    'breadboard-medium': buildBreadboardHoles(45, 7),
+    'breadboard-large': buildBreadboardHoles(63, 10)
+  };
+
+  // Tata letak lubang mini breadboard 400 tie-point standar Wokwi (pitch 12px).
+  const BREADBOARD_HOLES = BREADBOARD_HOLES_BY_KIND.breadboard;
 
   const LEGACY_BB_PIN_MAP = {
     V1: 'tp1',
@@ -215,7 +243,7 @@ window.WokwiParts = (function () {
     const hole = pinId.slice(idx + 1);
     if (Array.isArray(parts)) {
       const owner = parts.find((p) => p.id === pid);
-      if (!owner || owner.kind !== 'breadboard') {
+      if (!owner || !isBreadboardKind(owner.kind)) {
         return '';
       }
     }
@@ -229,7 +257,7 @@ window.WokwiParts = (function () {
     const m = /^([a-j])(\d+)$/i.exec(hole);
     if (m) {
       const col = Number(m[2]);
-      if (col >= 1 && col <= 30) {
+      if (col >= 1 && col <= 63) {
         const row = m[1].toLowerCase();
         return `${pid}:${row <= 'e' ? 't' : 'b'}${col}`;
       }
@@ -459,8 +487,9 @@ window.WokwiParts = (function () {
         { id: `${part.id}:2`, short: '2', side: 'bottom', x: 42, y: 60 }
       ];
     }
-    if (part.kind === 'breadboard') {
-      return BREADBOARD_HOLES.map((h) => ({
+    if (isBreadboardKind(part.kind)) {
+      const holes = BREADBOARD_HOLES_BY_KIND[part.kind] || BREADBOARD_HOLES;
+      return holes.map((h) => ({
         id: `${part.id}:${h.key}`,
         short: h.key,
         side: 'any',
@@ -686,7 +715,7 @@ window.WokwiParts = (function () {
     const localPins = getPartLocalPins(part);
     const selectBox = isSelected ? 'stroke="#E86032" stroke-width="2" stroke-dasharray="4 3"' : 'stroke="transparent"';
 
-    const pinHtml = part.kind === 'breadboard'
+    const pinHtml = isBreadboardKind(part.kind)
       ? ''
       : localPins.map((p) => {
         const isStart = state.wiringFrom === p.id;
@@ -875,35 +904,49 @@ window.WokwiParts = (function () {
         <circle cx="30" cy="26" r="18" fill="#D9A36B" stroke="#7A4E22" stroke-width="1.6"/>
         <path d="M 18 20 H 42 M 18 26 H 42 M 18 32 H 42" stroke="#991B1B" stroke-width="2.2" stroke-linecap="round"/>
       `;
-    } else if (part.kind === 'breadboard') {
+    } else if (isBreadboardKind(part.kind)) {
+      const bbSpec = getBreadboardSpec(part.kind);
+      const bw = bbSpec.w;
+      const bh = bbSpec.h;
+      const bbHoles = BREADBOARD_HOLES_BY_KIND[part.kind] || BREADBOARD_HOLES;
       if (part.id === 'thumb') {
+        const thumbCols = Math.max(12, Math.round(bbSpec.cols / 2));
+        const stepX = (bw - 56) / Math.max(1, thumbCols - 1);
         let thumbHoles = '';
-        for (let c = 0; c < 15; c += 1) {
-          const hx = 28 + c * 24;
+        for (let c = 0; c < thumbCols; c += 1) {
+          const hx = Math.round(28 + c * stepX);
           thumbHoles += `<rect x="${hx}" y="22" width="7" height="7" rx="1"/><rect x="${hx}" y="60" width="7" height="7" rx="1"/><rect x="${hx}" y="82" width="7" height="7" rx="1"/><rect x="${hx}" y="138" width="7" height="7" rx="1"/><rect x="${hx}" y="160" width="7" height="7" rx="1"/><rect x="${hx}" y="198" width="7" height="7" rx="1"/>`;
         }
         body = `
-          <rect x="4" y="4" width="392" height="220" rx="10" fill="#EAE4DA" stroke="#ABA49A" stroke-width="3"/>
-          <rect x="12" y="12" width="376" height="204" rx="6" fill="#FAF8F4" stroke="#DED8CE" stroke-width="2"/>
-          <line x1="22" y1="18" x2="378" y2="18" stroke="#DC2626" stroke-width="3"/>
-          <line x1="22" y1="40" x2="378" y2="40" stroke="#2563EB" stroke-width="3"/>
-          <rect x="12" y="106" width="376" height="16" fill="#E3DDD3"/>
-          <line x1="22" y1="188" x2="378" y2="188" stroke="#DC2626" stroke-width="3"/>
-          <line x1="22" y1="210" x2="378" y2="210" stroke="#2563EB" stroke-width="3"/>
+          <rect x="4" y="4" width="${bw - 8}" height="${bh - 8}" rx="10" fill="#EAE4DA" stroke="#ABA49A" stroke-width="3"/>
+          <rect x="12" y="12" width="${bw - 24}" height="${bh - 24}" rx="6" fill="#FAF8F4" stroke="#DED8CE" stroke-width="2"/>
+          <line x1="22" y1="18" x2="${bw - 22}" y2="18" stroke="#DC2626" stroke-width="3"/>
+          <line x1="22" y1="40" x2="${bw - 22}" y2="40" stroke="#2563EB" stroke-width="3"/>
+          <rect x="12" y="106" width="${bw - 24}" height="16" fill="#E3DDD3"/>
+          <line x1="22" y1="188" x2="${bw - 22}" y2="188" stroke="#DC2626" stroke-width="3"/>
+          <line x1="22" y1="210" x2="${bw - 22}" y2="210" stroke="#2563EB" stroke-width="3"/>
           <g fill="#3E3A35">${thumbHoles}</g>
         `;
       } else {
         const plugged = state.pluggedHoles;
         const mountPreview = state.mountPreviewHoles;
-        const colNums = [1, 5, 10, 15, 20, 25, 30].map((c) => {
+        const numCols = [1];
+        for (let c = 5; c <= bbSpec.cols; c += 5) {
+          numCols.push(c);
+        }
+        if (numCols[numCols.length - 1] !== bbSpec.cols) {
+          numCols.push(bbSpec.cols);
+        }
+        const colNums = numCols.map((c) => {
           const lx = 26 + (c - 1) * 12;
           return `<text x="${lx}" y="46" text-anchor="middle">${c}</text><text x="${lx}" y="186" text-anchor="middle">${c}</text>`;
         }).join('');
+        const rightLabelX = bw - 14;
         const rowLabels = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map((r, i) => {
           const ly = (i < 5 ? 54 + i * 12 : 126 + (i - 5) * 12) + 2.5;
-          return `<text x="14" y="${ly}" text-anchor="middle">${r}</text><text x="386" y="${ly}" text-anchor="middle">${r}</text>`;
+          return `<text x="14" y="${ly}" text-anchor="middle">${r}</text><text x="${rightLabelX}" y="${ly}" text-anchor="middle">${r}</text>`;
         }).join('');
-        const holeRects = BREADBOARD_HOLES.map((h) => {
+        const holeRects = bbHoles.map((h) => {
           const pid = `${part.id}:${h.key}`;
           const isStart = state.wiringFrom === pid;
           const isPlugged = Boolean(plugged && plugged.has(pid));
@@ -912,32 +955,32 @@ window.WokwiParts = (function () {
           return `<rect class="${cls}" x="${h.x - 2.5}" y="${h.y - 2.5}" width="5" height="5" rx="0.8" data-pin-id="${pid}" data-bb-net="${part.id}:${h.strip}" role="button" tabindex="-1" aria-label="Lubang ${pid}"/>`;
         }).join('');
         body = `
-          <rect x="2" y="2" width="396" height="224" rx="8" fill="#EAE4DA" stroke="#ABA49A" stroke-width="1.8"/>
-          <rect x="8" y="8" width="384" height="212" rx="5" fill="#FAF8F4" stroke="#DED8CE" stroke-width="1"/>
+          <rect x="2" y="2" width="${bw - 4}" height="${bh - 4}" rx="8" fill="#EAE4DA" stroke="#ABA49A" stroke-width="1.8"/>
+          <rect x="8" y="8" width="${bw - 16}" height="${bh - 16}" rx="5" fill="#FAF8F4" stroke="#DED8CE" stroke-width="1"/>
           <!-- Jalur daya atas (+ merah, - biru) -->
-          <line x1="22" y1="11" x2="378" y2="11" stroke="#DC2626" stroke-width="1.5"/>
-          <line x1="22" y1="36" x2="378" y2="36" stroke="#2563EB" stroke-width="1.5"/>
+          <line x1="22" y1="11" x2="${bw - 22}" y2="11" stroke="#DC2626" stroke-width="1.5"/>
+          <line x1="22" y1="36" x2="${bw - 22}" y2="36" stroke="#2563EB" stroke-width="1.5"/>
           <text x="14" y="21" text-anchor="middle" fill="#B91C1C" font-family="Consolas, monospace" font-size="9" font-weight="700">+</text>
-          <text x="386" y="21" text-anchor="middle" fill="#B91C1C" font-family="Consolas, monospace" font-size="9" font-weight="700">+</text>
+          <text x="${rightLabelX}" y="21" text-anchor="middle" fill="#B91C1C" font-family="Consolas, monospace" font-size="9" font-weight="700">+</text>
           <text x="14" y="33" text-anchor="middle" fill="#1D4ED8" font-family="Consolas, monospace" font-size="10" font-weight="700">-</text>
-          <text x="386" y="33" text-anchor="middle" fill="#1D4ED8" font-family="Consolas, monospace" font-size="10" font-weight="700">-</text>
+          <text x="${rightLabelX}" y="33" text-anchor="middle" fill="#1D4ED8" font-family="Consolas, monospace" font-size="10" font-weight="700">-</text>
           <!-- Jalur daya bawah (+ merah, - biru) -->
-          <line x1="22" y1="191" x2="378" y2="191" stroke="#DC2626" stroke-width="1.5"/>
-          <line x1="22" y1="217" x2="378" y2="217" stroke="#2563EB" stroke-width="1.5"/>
+          <line x1="22" y1="191" x2="${bw - 22}" y2="191" stroke="#DC2626" stroke-width="1.5"/>
+          <line x1="22" y1="217" x2="${bw - 22}" y2="217" stroke="#2563EB" stroke-width="1.5"/>
           <text x="14" y="201" text-anchor="middle" fill="#B91C1C" font-family="Consolas, monospace" font-size="9" font-weight="700">+</text>
-          <text x="386" y="201" text-anchor="middle" fill="#B91C1C" font-family="Consolas, monospace" font-size="9" font-weight="700">+</text>
+          <text x="${rightLabelX}" y="201" text-anchor="middle" fill="#B91C1C" font-family="Consolas, monospace" font-size="9" font-weight="700">+</text>
           <text x="14" y="213" text-anchor="middle" fill="#1D4ED8" font-family="Consolas, monospace" font-size="10" font-weight="700">-</text>
-          <text x="386" y="213" text-anchor="middle" fill="#1D4ED8" font-family="Consolas, monospace" font-size="10" font-weight="700">-</text>
+          <text x="${rightLabelX}" y="213" text-anchor="middle" fill="#1D4ED8" font-family="Consolas, monospace" font-size="10" font-weight="700">-</text>
           <!-- Parit tengah IC -->
-          <rect x="8" y="109" width="384" height="10" fill="#E3DDD3"/>
-          <line x1="8" y1="109" x2="392" y2="109" stroke="#CCC5B9" stroke-width="0.9"/>
-          <line x1="8" y1="119" x2="392" y2="119" stroke="#CCC5B9" stroke-width="0.9"/>
+          <rect x="8" y="109" width="${bw - 16}" height="10" fill="#E3DDD3"/>
+          <line x1="8" y1="109" x2="${bw - 8}" y2="109" stroke="#CCC5B9" stroke-width="0.9"/>
+          <line x1="8" y1="119" x2="${bw - 8}" y2="119" stroke="#CCC5B9" stroke-width="0.9"/>
           <!-- Label baris dan nomor kolom Wokwi -->
           <g fill="#7A736A" font-family="Consolas, monospace" font-size="6.8" font-weight="700" pointer-events="none">
             ${colNums}
             ${rowLabels}
           </g>
-          <!-- 400 lubang tie-point interaktif -->
+          <!-- Lubang tie-point interaktif -->
           <g>${holeRects}</g>
         `;
       }
@@ -1003,6 +1046,8 @@ window.WokwiParts = (function () {
     getPartDims,
     getPartBounds,
     getPartPins,
+    isBreadboardKind,
+    getBreadboardSpec,
     getBreadboardStrip,
     remapLegacyBreadboardPin,
     normalizeRotation,
