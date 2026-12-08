@@ -19,6 +19,7 @@ window.BelajarWorkbench = (function () {
   let wiringFrom = null;
   let pointerPos = { x: 0, y: 0 };
   let draggingPart = null;
+  let draggingBbAttached = null;
   let draggingBoard = false;
   let boardDragOrigRotate = 0;
   let boardAutoRotated = false;
@@ -280,6 +281,24 @@ window.BelajarWorkbench = (function () {
       }
     }
     return { contacts, pluggedHoles };
+  }
+
+  function getAttachedToBreadboard(bbId) {
+    const { contacts } = getBreadboardContacts();
+    let board = false;
+    const partIds = new Set();
+    for (const c of contacts) {
+      if (pinIdOwner(c.to_pin) !== bbId) {
+        continue;
+      }
+      const owner = pinIdOwner(c.from_pin);
+      if (isBoardPinPrefix(owner)) {
+        board = true;
+      } else if (owner && owner !== bbId) {
+        partIds.add(owner);
+      }
+    }
+    return { board, partIds: Array.from(partIds) };
   }
 
   function computeEnergizedPins(contacts) {
@@ -1125,6 +1144,9 @@ window.BelajarWorkbench = (function () {
         selectedWireIdx = -1;
         const pt = svgPoint(svg, ev.clientX, ev.clientY);
         draggingPart = p;
+        draggingBbAttached = window.WokwiParts.isBreadboardKind(p.kind)
+          ? getAttachedToBreadboard(p.id)
+          : null;
         draggingBoard = false;
         panning = false;
         dragOffset = { x: pt.x - p.x, y: pt.y - p.y };
@@ -1273,8 +1295,28 @@ window.BelajarWorkbench = (function () {
         pushHistory();
       }
       lastNudgeHistoryAt = Date.now();
-      p.x = Math.max(-260, Math.min(1080, p.x + dx));
-      p.y = Math.max(-180, Math.min(720, p.y + dy));
+      const attached = window.WokwiParts.isBreadboardKind(p.kind)
+        ? getAttachedToBreadboard(p.id)
+        : null;
+      const nextX = Math.max(-260, Math.min(1080, p.x + dx));
+      const nextY = Math.max(-180, Math.min(720, p.y + dy));
+      const actualDx = nextX - p.x;
+      const actualDy = nextY - p.y;
+      p.x = nextX;
+      p.y = nextY;
+      if (attached && (actualDx !== 0 || actualDy !== 0)) {
+        if (attached.board) {
+          boardPos.x += actualDx;
+          boardPos.y += actualDy;
+        }
+        for (const aid of attached.partIds) {
+          const ap = parts.find((item) => item.id === aid);
+          if (ap) {
+            ap.x += actualDx;
+            ap.y += actualDy;
+          }
+        }
+      }
       renderCanvas();
       return true;
     }
@@ -2102,6 +2144,7 @@ window.BelajarWorkbench = (function () {
       dragStartState = null;
       const hadActive = Boolean(draggingPart || draggingBoard || panning);
       draggingPart = null;
+      draggingBbAttached = null;
       draggingBoard = false;
       boardAutoRotated = false;
       mountPreviewHoles = new Set();
@@ -2192,8 +2235,25 @@ window.BelajarWorkbench = (function () {
             }
           }
         }
-        draggingPart.x = Math.round(nextX);
-        draggingPart.y = Math.round(nextY);
+        const targetX = Math.round(nextX);
+        const targetY = Math.round(nextY);
+        const moveDx = targetX - draggingPart.x;
+        const moveDy = targetY - draggingPart.y;
+        draggingPart.x = targetX;
+        draggingPart.y = targetY;
+        if (draggingBbAttached && !ev.shiftKey && (moveDx !== 0 || moveDy !== 0)) {
+          if (draggingBbAttached.board) {
+            boardPos.x += moveDx;
+            boardPos.y += moveDy;
+          }
+          for (const aid of draggingBbAttached.partIds) {
+            const ap = parts.find((item) => item.id === aid);
+            if (ap) {
+              ap.x += moveDx;
+              ap.y += moveDy;
+            }
+          }
+        }
         renderCanvas();
       } else if (panning) {
         const rect = svg.getBoundingClientRect();
